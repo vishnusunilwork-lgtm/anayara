@@ -275,7 +275,11 @@ let onTex=()=>{};const TXU=n=>(window.TXD&&window.TXD[n])||n,TL=new THREE.Textur
 function ph(n,m,srgb=true){const t=TL.load(TXU('tx/'+n+'.jpg'),()=>onTex());t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(1/m,1/m);t.anisotropy=8;if(srgb)t.colorSpace=THREE.SRGBColorSpace;return t}
 const real=(k,n,m,nm=0,rough,col)=>{const q=M[k];q.map=ph(n,m);q.bumpMap=null;if(nm){q.normalMap=ph(n+'_n',m,false);q.normalScale.set(nm,nm)}if(rough!=null)q.roughness=rough;q.color.set(col||'#fff')};
 real('white','white',3,.5,.82);real('sand','white',3,.5,.85,'#d9d2c5');real('taupe','taupe',2.2,.8,.85);real('clay','clay',2.2,0,.78);
-real('clad','clad',1.04,0,.45);real('deck','deck',.9,0,.6);real('dark','dark',1,0,.42);real('door','dark',1.1,0,.45,'#ffe2c4');real('oakF','oak',1.2,0,.42);
+/* design C1, White Ribbon: pearl white, slate blue-grey, timber */
+real('white','white',3,.35,.5,'#f4f4f2');real('sand','white',3,.35,.5,'#f4f4f2');real('taupe','white',3,.35,.5,'#f4f4f2');real('char','white',3,.35,.5,'#f4f4f2');
+for(const k of['white','sand','taupe','char'])M[k].color.setRGB(1.16,1.17,1.19);M.slate=std({});real('slate','white',3,.4,.8,'#75828b');M.pearl=std({color:'#f6f6f4',roughness:.42});
+M.sign=(()=>{const c=document.createElement('canvas');c.width=1024;c.height=128;const g=c.getContext('2d');g.fillStyle='#17191b';g.font='600 92px Inter,Helvetica,Arial,sans-serif';g.textBaseline='middle';const s='ANAYARA',n=s.length,ws=[...s].map(q=>g.measureText(q).width),gap=(1000-ws.reduce((a,b)=>a+b,0))/(n-1);let x=12;[...s].forEach((q,i)=>{g.fillText(q,x,66);x+=ws[i]+gap});const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;return std({map:t,transparent:true,alphaTest:.35,roughness:.5})})();
+real('clad','clad',1.04,0,.45);M.clad.color.setRGB(1.75,1.5,1.3);real('deck','deck',.9,0,.6);real('dark','dark',1,0,.42);real('door','dark',1.1,0,.45,'#ffe2c4');real('oakF','oak',1.2,0,.42);
 real('tile','tile',2.4,0,.14);real('wood','wood',1.9,.5,.36);real('wet','wet',1.2,.6,.4);real('step','step',1.1,0,.45);real('granite','granite',1.6,0,.12);
 real('paver','paver',2.2,1,.92);real('road','road',4.5,1,.95);real('grass','grass',3.2,.8,1,'#fff');M.grass.color.setRGB(1.75,1.8,1.5);M.paver.color.setRGB(1.25,1.25,1.25);M.road.color.setRGB(1.3,1.3,1.3);
 for(const[k,c]of[['sofa','#a08b70'],['sofa2','#b39d80'],['cush','#9c4a2c'],['bed','#868d8b'],['sheet','#f3efe8'],['throw_','#ab5836'],['curtain','#dccfbb']])real(k,'linen',.5,.5,1,c);
@@ -322,10 +326,10 @@ function hang(x0,x1,y,z,n){for(let i=0;i<n;i++){const x=rr(x0,x1),d=rr(.05,.55);
 const inFoot=(f,x,z)=>FOOT[f].some(r=>x>FL[f].X(r[0])+.02&&x<FL[f].X(r[2])-.02&&z>FL[f].Z(r[1])+.02&&z<FL[f].Z(r[3])-.02);
 function extMat(f,d,x,z){ // outside finishes only
   if(f===0)return d==='f'&&z>7?(x<2.25?'clad':'white'):d==='l'&&z>5?'taupe':'white';
-  if(d==='f'&&z>12)return f===1?'clay':'clad';
-  if(d==='f'&&z>11)return x>4.15?'clad':f===2?'taupe':'white';
+  if(d==='f'&&z>12)return'clad';
+  if(d==='f'&&z>11)return'slate';
   if(d==='r'&&((z>3.3&&z<4.95)||(z>8&&z<9.55)))return'taupe';
-  if(d==='r'&&x<10.2)return f===1?'clay':'clad';
+  if(d==='r'&&x<10.2)return'clad';
   return'white'}
 function wallSeg(f,horiz,a0,a1,c0,c1,y0,y1,cut){ // one solid piece; split so each face gets inside/outside finish
   if(a1-a0<.004||y1-y0<.004)return;
@@ -428,6 +432,11 @@ function slopeRail(x,z0,y0,z1,y1,n){for(let i=0;i<=n;i++){const t=i/n;const z=z0
   quad('rail',[x,y0+.05,z0],[x,y1+.05,z1],[x,y1+.86,z1],[x,y0+.86,z0],[1,0,0])}
 function tread(pts,y,base,h=.2){poly('step',pts,y,h,'white');surf(pts,base+y)}
 
+/* rounded outlines: corner radius per point; band = constant-width strip along a rounded line */
+function shp(P,R,open){const out=[],n=P.length,V2=(p)=>new THREE.Vector2(...p);P.forEach((q,i)=>{const r=Array.isArray(R)?R[i]:R,p=V2(q);if(r<=0||(open&&(i===0||i===n-1))){out.push(p);return}
+  const a=V2(P[(i+n-1)%n]).sub(p).normalize(),b=V2(P[(i+1)%n]).sub(p).normalize(),c=p.clone().add(a.clone().add(b).multiplyScalar(r));
+  const s=p.clone().addScaledVector(a,r).sub(c),e=p.clone().addScaledVector(b,r).sub(c);for(let k=0;k<=16;k++){const t=k/16*Math.PI/2;out.push(c.clone().addScaledVector(s,Math.cos(t)).addScaledVector(e,Math.sin(t)))}});return out}
+function band(P,R,w){const c=shp(P,R,true),l=[],r=[];c.forEach((p,i)=>{const t=c[Math.min(i+1,c.length-1)].clone().sub(c[Math.max(i-1,0)]).normalize();l.push(new THREE.Vector2(p.x-t.y*w/2,p.y+t.x*w/2));r.push(new THREE.Vector2(p.x+t.y*w/2,p.y-t.x*w/2))});return l.concat(r.reverse())}
 function build(){
  for(let f=0;f<3;f++){F=f;const X=FL[f].X,Z=FL[f].Z;
   L='full';for(const w of WALLS[f])wall(f,w,WH,false);L='cut';for(const w of WALLS[f])wall(f,w,1.2,true);
@@ -469,16 +478,20 @@ function build(){
  for(const f of[1,2]){F=f;for(const[l,h]of[['full',2.87],['cut',1.2]]){L=l;box('white',bx-.16,-.13,fl,bx,h,bz+.14);box('white',RIGHT,-.13,fr-.7,RIGHT+.16,h,bz+.14)}
   L='base';box('white',bx-.16,-.17,bz,RIGHT+.16,.06,bz+.14);
   L='full';
-  // dark louvre panels on the solid wall beside the windows
-  for(const[a,b,z]of[[3.5,4.12,fl],[9.55,10.45,fr]]){box('frame',a,.02,z,a+.04,2.85,z+.09);box('frame',b-.04,.02,z,b,2.85,z+.09);for(let y=.08;y<2.8;y+=.105)box('frame',a+.04,y,z+.015,b-.04,y+.045,z+.075)}
+  // rounded balcony frame, one opening per floor
+  {const r=f===1?[.18,1.05,.18,1.05]:[1.05,.18,1.05,.18];
+   const o=new THREE.Shape(shp([[bx-.165,-.175],[RIGHT+.165,-.175],[RIGHT+.165,2.826],[bx-.165,2.826]],0));
+   o.holes.push(new THREE.Path(shp([[bx+.1,.07],[RIGHT-.1,.07],[RIGHT-.1,2.7],[bx+.1,2.7]],r).reverse()));
+   geo('pearl',new THREE.ExtrudeGeometry(o,{depth:.07,bevelEnabled:false}),mat4(0,0,bz+.135))}
+  // white ribbon with a light line; each floor carries its own part
+  {const a=ux(436)+.17,b=bx-.29,mid=(a+b)/2,P=f===1?[[ux(436)+.02,.36],[b,.36],[b,2.95],[mid,2.95]]:[[mid,-.05],[a,-.05],[a,2.6],[bx+.02,2.6]];
+   geo('pearl',new THREE.ExtrudeGeometry(new THREE.Shape(band(P,.74,.3)),{depth:.48,bevelEnabled:false}),mat4(0,0,fl+.02));
+   geo('lamp',new THREE.ExtrudeGeometry(new THREE.Shape(band(P,.74,.035)),{depth:.012,bevelEnabled:false}),mat4(0,0,fl+.498))}
+  box('lamp',bx+.05,2.835,fr+.06,RIGHT-.05,2.855,fr+.08);
   // timber ceiling and downlights over the balcony
   quad('clad',[bx,2.862,fr],[RIGHT,2.862,fr],[RIGHT,2.862,bz],[bx,2.862,bz],[0,-1,0]);for(const x of[6.9,8.35,9.8])cyl('lamp',x,2.845,bz-.32,.05,.012);
-  // planter under the bedroom window
-  box('taupe',1.6,.42,fl,3.4,.74,fl+.34);HANG.push({f,x0:1.65,x1:3.35,y:.74,z:fl+.2,n:11});hang(1.65,3.35,.74,fl+.2,26);
-  // balcony planter
-  box('taupe',bx+.05,0,bz-.34,bx+1.05,.34,bz-.07);HANG.push({f,x0:bx+.1,x1:bx+1.0,y:.34,z:bz-.12,n:8});hang(bx+.1,bx+1.0,.34,bz-.12,18);
   // up-down wall lights
-  for(const[x,z]of[[1.2,fl],[bx+.5,fr]]){box('frame',x-.045,1.75,z,x+.045,1.98,z+.09);box('lamp',x-.03,1.74,z+.02,x+.03,1.75,z+.08);box('lamp',x-.03,1.98,z+.02,x+.03,1.99,z+.08);WL.push([x,LV[f]+1.86,z+.07])}
+  for(const[x,z]of[[bx+.62,fr]]){box('frame',x-.045,1.75,z,x+.045,1.98,z+.09);box('lamp',x-.03,1.74,z+.02,x+.03,1.75,z+.08);box('lamp',x-.03,1.98,z+.02,x+.03,1.99,z+.08);WL.push([x,LV[f]+1.86,z+.07])}
   L='base'}
  // first floor: 0.6 m sunshade shown dashed on the plan, with timber soffit
  F=2;L='base';box(k=>k==='b'?'clad':'white',ux(436),-.13,fl,bx-.16,-.005,fl+.6);
@@ -489,6 +502,7 @@ function build(){
  for(const q of FOOT[2])quad('ceil',[U.X(q[0]),-.1655,U.Z(q[1])],[U.X(q[2]),-.1655,U.Z(q[1])],[U.X(q[2]),-.1655,U.Z(q[3])],[U.X(q[0]),-.1655,U.Z(q[3])],[0,-1,0]);
  const par=[[sx1,0,RIGHT,.12],[RIGHT-.12,0,RIGHT,fr],[bx,fr-.12,RIGHT,fr],[bx,fl,bx+.12,fr],[sx1,fl-.12,bx+.12,fl],[sx1,0,sx1+.12,fl]];for(const p of par)box('white',p[0],.04,p[1],p[2],.75,p[3]);
  box('char',sx1-.02,.75,-.02,RIGHT+.02,.8,.14);box('char',RIGHT-.14,.75,0,RIGHT+.02,.8,fr);box('char',bx-.02,.75,fr-.14,RIGHT+.02,.8,fr+.02);box('char',sx1-.02,.75,fl-.14,bx+.14,.8,fl+.02);box('char',sx1-.02,.75,0,sx1+.14,.8,fl);box('char',bx-.02,.75,fl,bx+.14,.8,fr);
+ geo('sign',new THREE.PlaneGeometry(2.3,.2875),mat4((bx+RIGHT)/2,.38,fr+.03));
  box('sand',2,.04,1.2,3.8,.5,3);cyl('tank',2.9,.5,2.1,.62,1.25,.62,28);cyl('tank',2.9,1.75,2.1,.62,.2,.25,28);
  for(let i=0;i<4;i++){MX=mat4(6.2+i*1.1,.75,2.4,-.2);box('frame',-.5,0,-.85,.5,.03,.85);box('black',-.48,.03,-.83,.48,.035,.83);MX=null;for(const s of[-.7,.7])bar('steel',[6.2+i*1.1,.04,2.4+s],[6.2+i*1.1,.75-s*.2,2.4+s],.02)}
  /* parking columns and beam: assumed, none on the drawings */
@@ -625,7 +639,7 @@ const cars=[car('#eceae6',.05),car('#3c4147',.7),car('#7e1512',.4)];cars.forEach
 let gateK=0;const GN=8,gA=PLOT[3],gB=PLOT[2],gMid=[(gA[0]+gB[0])/2,(gA[1]+gB[1])/2-.13],gR=[[gMid,[gA[0]+.22,gA[1]-.1],[gA[0]+.22,gA[1]-7]],[gMid,[gB[0]-.2,gB[1]-.16],[gB[0]-.2,gB[1]-7]]];
 const gW=gR.map(q=>(Math.hypot(q[1][0]-q[0][0],q[1][1]-q[0][1])-.02)/GN),gBox=(x0,y0,x1,y1,t)=>new THREE.BoxGeometry(x1-x0,y1-y0,t).translate((x0+x1)/2,(y0+y1)/2,0);
 const gFr=mergeGeometries([gBox(0,.08,1,.14,.05),gBox(0,1.44,1,1.5,.05),gBox(0,.08,.05,1.5,.05),gBox(.95,.08,1,1.5,.05)]),gSl=mergeGeometries([...Array(10)].map((_,i)=>gBox(.05,.19+i*.125,.95,.285+i*.125,.022)));
-const gI=[[gFr,'frame'],[gSl,'oakF']].map(([g,m])=>{const q=new THREE.InstancedMesh(g,M[m],GN*2);q.castShadow=q.receiveShadow=true;q.frustumCulled=false;scene.add(q);return q});
+const gI=[[gFr,'frame'],[gSl,'frame']].map(([g,m])=>{const q=new THREE.InstancedMesh(g,M[m],GN*2);q.castShadow=q.receiveShadow=true;q.frustumCulled=false;scene.add(q);return q});
 const gAt=(q,d)=>{const l=Math.hypot(q[1][0]-q[0][0],q[1][1]-q[0][1]);const[a,b,t]=d<=l?[q[0],q[1],d/l]:[q[1],q[2],(d-l)/Math.hypot(q[2][0]-q[1][0],q[2][1]-q[1][1])];return[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t]};
 const setGate=k=>{gateK=k;let n=0;gR.forEach((q,s)=>{const w=gW[s];for(let j=0;j<GN;j++){const d=j*w+k*(GN*w+.12),a=gAt(q,d),b=gAt(q,d+w),L=Math.hypot(b[0]-a[0],b[1]-a[1]),m=mat4(a[0],YARD,a[1],0,Math.atan2(-(b[1]-a[1]),b[0]-a[0]),0,Math.max(.05,L-.01),1,1);gI.forEach(I=>I.setMatrixAt(n,m));n++}});gI.forEach(I=>I.instanceMatrix.needsUpdate=true)};setGate(0);
 const gateSol=[];{const n=12;for(let i=0;i<n;i++){const t0=i/n,t1=(i+1)/n;const s={x0:gA[0]+(gB[0]-gA[0])*t0,x1:gA[0]+(gB[0]-gA[0])*t1,z0:gA[1]+(gB[1]-gA[1])*t0-.1,z1:gA[1]+(gB[1]-gA[1])*t1+.1,y0:-1,y1:1.2,right:true};SOL.push(s);gateSol.push(s)}}
