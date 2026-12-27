@@ -860,10 +860,10 @@ function photo(i){phI=i;const p=PHO[i],im=$('still'),b=$('photo');const tall=p[0
  cv.addEventListener('wheel',e=>{if(isPano()){pCam.fov=Math.max(35,Math.min(95,pCam.fov+e.deltaY*.04));dirty=2}},{passive:true})}
 
 /* ===== OUTSIDE: rendered pictures from every side, turned by dragging ===== */
-const TN=36,TW=1680,TH=1120,tcv=$('turn'),tcx=tcv.getContext('2d'),tim=[],ts={a:33,v:0,z:1,x:0,y:0,shown:-1};const TREADY=false;let free3=!TREADY,tQ=null;
-const turnOn=()=>mode==='out'&&!free3,tmod=n=>((n%TN)+TN)%TN;const tiny=document.createElement('canvas');tiny.width=9;tiny.height=6;const tcol=[];
+const TN=36,TW=1680,TH=1120,tcv=$('turn'),tcx=tcv.getContext('2d'),tim=[],ts={a:33,v:0,z:1,x:0,y:0,shown:-1};const TREADY=true;let free3=!TREADY,tQ=null;
+const turnOn=()=>mode==='out'&&!free3,tmod=n=>((n%TN)+TN)%TN;
 function tload(){if(tQ)return;const o=[];for(const s of[6,3,1])for(let i=0;i<TN;i+=s){const k=tmod(33+i);if(!o.includes(k))o.push(k)}tQ=o;
- const nx=()=>{const k=tQ.shift();if(k==null)return;const im=new Image();im.onload=()=>{tim[k]=im;const c=tiny.getContext('2d',{willReadFrequently:true});c.drawImage(im,0,0,9,6);try{const d=c.getImageData(0,0,9,6).data,av=r=>[0,1,2].map(q=>{let t=0;for(let i=0;i<9;i++)t+=d[(r*9+i)*4+q]/9;return Math.round(t)});tcol[k]=[av(0),av(5)]}catch(e){}tdraw();nx()};im.onerror=nx;im.src=TXU('tn/'+String(k).padStart(2,'0')+'.webp')};
+ const nx=()=>{const k=tQ.shift();if(k==null)return;const im=new Image();im.onload=()=>{tim[k]=im;tdraw();nx()};im.onerror=nx;im.src=TXU('tn/'+String(k).padStart(2,'0')+'.webp')};
  for(let i=0;i<4;i++)nx()}
 function tdraw(){if(!turnOn())return;const W=innerWidth,H=innerHeight,p=Math.min(2,devicePixelRatio||1);
  if(tcv.width!==Math.round(W*p)||tcv.height!==Math.round(H*p)){tcv.width=Math.round(W*p);tcv.height=Math.round(H*p)}
@@ -871,7 +871,7 @@ function tdraw(){if(!turnOn())return;const W=innerWidth,H=innerHeight,p=Math.min
  if(best<0)return;const im=tim[best],base=Math.max(W/TW,Math.min(W/(TW*.67),H/TH)),s=base*ts.z,w=TW*s,h=TH*s,mx=Math.max(0,(w-W)/2),my=Math.max(0,(h-H)/2);
  ts.x=Math.max(-mx,Math.min(mx,ts.x));ts.y=Math.max(-my,Math.min(my,ts.y));
  const top=h<H?(H-(W<H?70:0)-h)/2:(H-h)/2+ts.y,left=(W-w)/2+ts.x;tcx.setTransform(p,0,0,p,0,0);tcx.imageSmoothingQuality='high';
- const c=tcol[best]||[[160,175,190],[95,120,50]];if(h<H-1){tcx.fillStyle=`rgb(${c[0]})`;tcx.fillRect(0,0,W,H/2);tcx.fillStyle=`rgb(${c[1]})`;tcx.fillRect(0,H/2,W,H/2+1)}
+ const c=[[171,187,206],[126,146,78]];if(h<H-1){tcx.fillStyle=`rgb(${c[0]})`;tcx.fillRect(0,0,W,H/2);tcx.fillStyle=`rgb(${c[1]})`;tcx.fillRect(0,H/2,W,H/2+1)}
  tcx.drawImage(im,left,top,w,h);
  if(h<H-1)for(const[y0,y1,q]of[[top-1,top+h*.12,c[0]],[top+h+1,top+h*.9,c[1]]]){const g=tcx.createLinearGradient(0,y0,0,y1);g.addColorStop(0,`rgba(${q},1)`);g.addColorStop(1,`rgba(${q},0)`);tcx.fillStyle=g;tcx.fillRect(0,Math.min(y0,y1),W,Math.abs(y1-y0))}
  ts.shown=best}
