@@ -881,7 +881,7 @@ function turnTick(now,dt){if(ts.go)ts.go(now);else if(Math.abs(ts.v)>.3&&!ts.d){
  tcv.addEventListener('pointerdown',e=>{P.set(e.pointerId,{x:e.clientX,y:e.clientY});try{tcv.setPointerCapture(e.pointerId)}catch(_){}ts.go=null;ts.v=0;ts.d=true;if(P.size===2)pd=dist()});
  tcv.addEventListener('pointermove',e=>{const q=P.get(e.pointerId);if(!q)return;const dx=e.clientX-q.x,dy=e.clientY-q.y;q.x=e.clientX;q.y=e.clientY;
   if(P.size===2){const n=dist();ts.z=Math.max(1,Math.min(3.2,ts.z*n/(pd||n)));pd=n;ts.x+=dx/2;ts.y+=dy/2;ts.v=0;tdraw();return}
-  const da=-dx*TN/Math.max(420,innerWidth*1.1)/ts.z;ts.a+=da;ts.v=ts.v*.6+da*24;if(ts.z>1)ts.y+=dy;if(ts.z>1||tmod(Math.round(ts.a))!==ts.shown)tdraw()});
+  const da=-dx*TN/Math.max(380,innerWidth*.95)/Math.sqrt(ts.z);ts.a+=da;ts.v=ts.v*.6+da*24;if(ts.z>1)ts.y+=dy;if(ts.z>1||tmod(Math.round(ts.a))!==ts.shown)tdraw()});
  for(const n of['pointerup','pointercancel'])tcv.addEventListener(n,e=>{P.delete(e.pointerId);ts.d=P.size>0});
  tcv.addEventListener('wheel',e=>{e.preventDefault();ts.z=Math.max(1,Math.min(3.2,ts.z*Math.exp(-e.deltaY*.0016)));tdraw()},{passive:false});
  tcv.addEventListener('dblclick',()=>{ts.z=ts.z>1?1:2;tdraw()});addEventListener('resize',tdraw);
