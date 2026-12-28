@@ -100,10 +100,10 @@ function photo(i){phI=i;const p=PHO[i],im=$('still'),b=$('photo'),tall=p[0].star
 $('photo').onclick=()=>{const b=$('photo');b.classList.toggle('fit');b.scrollLeft=(b.scrollWidth-b.clientWidth)/2};
 
 /* outside view: 144 small pictures while turning, 36 sharp ones at rest */
-const TN=144,TK=4,TS=4,TW=1800,TH=1200,tcv=$('turn'),tcx=tcv.getContext('2d',{alpha:false}),tim=[],tkey=[],ts={a:33*TK,v:0,z:1,x:0,y:0,dirty:false,d:false,go:null,rest:0};let tQ=null;
+const TN=144,TK=4,TS=1,TW=1800,TH=1200,tcv=$('turn'),tcx=tcv.getContext('2d',{alpha:false}),tim=[],tkey=[],ts={a:33*TK,v:0,z:1,x:0,y:0,dirty:false,d:false,go:null,rest:0};let tQ=null;
 const tmod=n=>((n%TN)+TN)%TN,tOn=()=>cur==='out'&&!free3;
 const pic=(u,f)=>{const im=new Image();im.decoding='async';im.src=u;(im.decode?im.decode():new Promise((r,j)=>{im.onload=r;im.onerror=j})).then(()=>f(im),()=>f(null))};
-function tload(){if(tQ)return;const o=[];for(const s of[24,12,4,2,1])if(s>=TS)for(let i=0;i<TN;i+=s){const k=tmod(33*TK+i);if(!o.includes(k))o.push(k)}tQ=o;
+function tload(){if(tQ)return;const o=[];for(const s of[24,12,6,3,2,1])if(s>=TS)for(let i=0;i<TN;i+=s){const k=tmod(33*TK+i);if(!o.includes(k))o.push(k)}tQ=o;
  const nx=()=>{const k=tQ.shift();if(k==null)return;pic('tm/'+String(k).padStart(3,'0')+'.webp',im=>{if(im){tim[k]=im;ts.dirty=true}nx()})};for(let i=0;i<6;i++)nx()}
 function sharp(k){k=tmod(k);if(tkey[k]!==undefined)return;tkey[k]=null;pic('tn/'+String(k/TK).padStart(2,'0')+'.webp',im=>{if(!im){tkey[k]=undefined;return}tkey[k]=im;ts.dirty=true;const ks=Object.keys(tkey).filter(q=>tkey[q]);if(phone&&ks.length>8)for(const q of ks)if(+q!==k&&+q!==tmod(Math.round(ts.a))){delete tkey[q];break}})}
 function tdraw(){const W=innerWidth,H=innerHeight,p=Math.min(phone?2.5:2,devicePixelRatio||1),cw=Math.round(W*p),ch=Math.round(H*p);if(tcv.width!==cw||tcv.height!==ch){tcv.width=cw;tcv.height=ch}
