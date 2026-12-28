@@ -130,6 +130,10 @@ const AREAS=[
  'Unit 1: 888 sq ft, 3 bedrooms. Parking: 391 sq ft',
  'Unit 2: 663 sq ft, 2 bedrooms. Unit 3: 603 sq ft, 2 bedrooms',
  'Unit 2: 600 sq ft, 2 bedrooms. Unit 3: 603 sq ft, 2 bedrooms'];
+
+/* terrace: reached by the third stair (concept, not on the drawings) */
+FL.push({name:'Terrace',X:FL[2].X,Z:FL[2].Z});
+{const px=x=>1340-(10.5-x)/SF,pz=z=>494+z/SF;ROOMS.push([['Terrace','Outside','830 × 1030',px(5.6),pz(6.5),'deck',[px(1.15),pz(1.15),px(9.35),pz(11.45)],px(3),pz(4.6),px(8),pz(9)]]);WALLS.push([]);if(typeof ITEMS!=='undefined')ITEMS.push([])}
 /* Simulated manoeuvres for a 4.594 x 1.748 m sedan (2.6 m wheelbase, 5.3 m turning radius), gate fully open.
    PATHS[style][car].in/.out ; style 0 = reverse in, 1 = front in. Points run from the parking space to the road:
    [x, z, heading of rear axle, direction when moving away from the space]. Entering plays the list backwards. */
@@ -433,18 +437,32 @@ function build(){
  F=3;L='base';
  /* one hip roof over building and stairs: slab to the eave, 30 degree tiles up to the terrace guard wall, 8.5 x 10.6 m open terrace inside */
  const E0=-.75,E1=11.25,Q0=-.75,Q1=13.35,RUN=1.75,i0=E0+RUN,i1=E1-RUN,j0=Q0+RUN,j1=Q1-RUN;
- box('white',E0+.02,-.155,Q0+.02,E1-.02,.04,Q1-.02);quad('clad',[E0,-.16,Q0],[E1,-.16,Q0],[E1,-.16,Q1],[E0,-.16,Q1],[0,-1,0]);
+ const TX0=sx0-.1,TX1=sx2+.12,TZ0=-.12,TZ1=3.74;
+ for(const[a,c,p,d]of[[TX1,Q0+.02,E1-.02,Q1-.02],[E0+.02,TZ1,TX1,Q1-.02],[E0+.02,Q0+.02,TX1,TZ0],[E0+.02,TZ0,TX0,TZ1]]){box('white',a,-.155,c,p,.04,d);quad('clad',[a,-.16,c],[p,-.16,c],[p,-.16,d],[a,-.16,d],[0,-1,0])}
  for(const q of FOOT[2])quad('ceil',[U.X(q[0]),-.1655,U.Z(q[1])],[U.X(q[2]),-.1655,U.Z(q[1])],[U.X(q[2]),-.1655,U.Z(q[3])],[U.X(q[0]),-.1655,U.Z(q[3])],[0,-1,0]);
- {const O=[[E0,Q0],[E1,Q0],[E1,Q1],[E0,Q1]],I=[[i0,j0],[i1,j0],[i1,j1],[i0,j1]],ya=.07,yb=1.07,s=Math.hypot(RUN,1);
+ {const O=[[E0,Q0],[E1,Q0],[E1,Q1],[E0,Q1]],I=[[i0,j0],[i1,j0],[i1,j1],[i0,j1]],ya=.07,yb=1.07,s=Math.hypot(RUN,1),up=q=>ya+Math.min(q[0]-E0,E1-q[0],q[1]-Q0,Q1-q[1])/RUN;
   [[0,-1],[1,0],[0,1],[-1,0]].forEach((d,i)=>{const j=(i+1)%4,a=O[i],c=O[j],e=I[j],g=I[i],u=d[0]?1:0,l=Math.hypot(1,RUN),N=[d[0]/l,RUN/l,d[1]/l];
-   quad('rtile',[c[0],ya,c[1]],[a[0],ya,a[1]],[g[0],yb,g[1]],[e[0],yb,e[1]],N,[[c[u],0],[a[u],0],[g[u],s],[e[u],s]]);
+   const P=i===0?[[c,[TX1,Q0],[TX1,j0],e],[[TX1,Q0],a,[TZ0,TZ0],[TX1,TZ0]]]:i===3?[[[E0,TZ1],a,g,[i0,TZ1]],[c,[E0,TZ1],[TX0,TZ1],[TX0,TX0]],[[TX0,TX0],[TX0,TZ0],[TZ0,TZ0],[TZ0,TZ0]]]:[[c,a,g,e]];
+   for(const p of P)quad('rtile',...p.map(q=>[q[0],up(q),q[1]]),N,p.map(q=>[q[u],(up(q)-ya)*s]));
    box('edge',Math.min(a[0],c[0])-.05,-.17,Math.min(a[1],c[1])-.05,Math.max(a[0],c[0])+.05,.09,Math.max(a[1],c[1])+.05);
-   bar('edge',[a[0],ya+.02,a[1]],[g[0],yb+.02,g[1]],.07)})}
- for(const[a,c,b,d]of[[i0,j0,i1,j0+.15],[i0,j1-.15,i1,j1],[i0,j0,i0+.15,j1],[i1-.15,j0,i1,j1]]){box('white',a,.04,c,b,1.09,d);box('edge',a-.05,1.09,c-.05,b+.05,1.15,d+.05)}
+   const h=i?g:[-.3,-.3];bar('edge',[a[0],ya+.02,a[1]],[h[0],up(h)+.02,h[1]],.07)})}
+ for(const[a,c,p,d]of[[TX1,j0,i1,j0+.15],[i0,j1-.15,i1,j1],[i0,TZ1,i0+.15,j1],[i1-.15,j0,i1,j1]]){box('white',a,.04,c,p,1.09,d);box('edge',a-.0,1.09,c-.05,p+.05,1.15,d+.05);solid(a,c,p,d,9,10.1)}
+ surf([[TX1,j0],[i1,j0],[i1,j1],[i0,j1],[i0,TZ1],[TX1,TZ1]],9.04);
+ /* stair tower: landing, open door to the terrace, tank on its roof, ladder, guard rail */
+ {const t=.12,yt=2.5,yl=.10,D0=2.58,D1=3.48,Z6=uz(696),W=(a,c,p,d,y0=-.14,y1=yt)=>{box('white',a,y0,c,p,y1,d);if(y0<1)solid(a,c,p,d,8.9,11.5)};
+  const ld=[[sx1,Z6],[sx2,Z6],[sx2,TZ1-.06],[sx0,TZ1-.06],[sx0,2.44],[sx1,2.44]];poly('step',ld,yl,.24,'white');surf(ld,9.04);surf(rect(TX1-t-.02,D0,TX1+.02,D1),9.04);
+  W(TX0,TZ0,TX0+t,TZ1);W(TX0+t,TZ0,TX1,TZ0+t);W(TX0+t,TZ1-t,TX1,TZ1);W(TX1-t,TZ0+t,TX1,D0);W(TX1-t,D1,TX1,TZ1-t);W(TX1-t,D0,TX1,D1,yl+2.1);box('step',TX1-t,-.1,D0,TX1+.3,.075,D1);
+  for(const[a,c,y0,y1]of[[D0,D0+.05,yl,yl+2.1],[D1-.05,D1,yl,yl+2.1],[D0,D1,yl+2.05,yl+2.1]])box('door',TX1-t-.01,y0,a,TX1+.015,y1,c);
+  box('door',TX1+.02,yl+.01,D0-.76,TX1+.06,yl+2.04,D0+.03);box('brass',TX1+.06,yl+.95,D0-.70,TX1+.1,yl+1.15,D0-.67);
+  railing(sx0,2.47,sx1+.03,2.47,yl,9);railing(sx1+.03,Z6+.03,sx1+.03,2.47,yl,9);
+  box('white',TX0-.12,yt,TZ0-.12,TX1+.12,yt+.14,TZ1+.12);box('edge',TX0-.15,yt+.02,TZ0-.15,TX1+.15,yt+.11,TZ1+.15);box('white',TX1+.12,yt+.001,2.32,TX1+.72,yt+.1,TZ1+.12);box('edge',TX1+.15,yt+.02,2.29,TX1+.75,yt+.08,TZ1+.15);
+  box('frame',TX1,yl+1.63,3.575,TX1+.09,yl+1.87,3.665);box('lamp',TX1+.02,yl+1.62,3.59,TX1+.08,yl+1.63,3.65);
+  const ys=yt+.14;box('white',-.3,ys,.55,1.3,ys+.16,2.15);cyl('tank',.5,ys+.16,1.35,.6,1.02,.6,32);cyl('tank',.5,ys+1.18,1.35,.6,.16,.26,32);cyl('tank',.5,ys+1.34,1.35,.22,.07,.22,20);for(let k=0;k<4;k++)cyl('tank',.5,ys+.3+k*.25,1.35,.62,.045,.62,32);
+  const lx=TX1+.2;for(const z of[1.32,1.77]){bar('steel',[lx,.06,z],[lx,ys+.95,z],.022);bar('steel',[lx,ys+.95,z],[lx-.42,ys+.95,z],.022);bar('steel',[lx-.42,ys+.95,z],[lx-.42,ys,z],.022)}for(let y=.32;y<ys;y+=.28)bar('steel',[lx,y,1.32],[lx,y,1.77],.015);
+  const a=TX0-.04,b=TX1+.04,c=TZ0-.04,d=TZ1+.04;for(const[p,q]of[[[a,c],[b,c]],[[a,c],[a,d]],[[a,d],[b,d]],[[b,c],[b,1.3]],[[b,1.79],[b,d]]]){const n=Math.max(1,Math.round(Math.hypot(q[0]-p[0],q[1]-p[1])/1.2));for(let k=0;k<=n;k++){const x=p[0]+(q[0]-p[0])*k/n,z=p[1]+(q[1]-p[1])*k/n;box('frame',x-.018,ys,z-.018,x+.018,ys+.95,z+.018)}for(const y of[.5,.95])bar('frame',[p[0],ys+y,p[1]],[q[0],ys+y,q[1]],y>.9?.022:.012)}}
  for(const x of[RIGHT-.25,ux(436)+.35])box('white',x-.045,YARD-9,-.115,x+.045,-.16,-.025);
  F=2;L='full';geo('sign',new THREE.PlaneGeometry(1.75,.219),mat4((bx+RIGHT)/2,-.03,bz+.212));F=3;L='base';
- box('sand',2.1,.04,1.5,3.9,.5,3.3);cyl('tank',3,.5,2.4,.62,1.25,.62,28);cyl('tank',3,1.75,2.4,.62,.2,.25,28);
- for(let i=0;i<4;i++){const x=5+i*1.1,z=2.75;MX=mat4(x,.75,z,-.2);box('frame',-.5,0,-.85,.5,.03,.85);box('black',-.48,.03,-.83,.48,.035,.83);MX=null;for(const s of[-.7,.7])bar('steel',[x,.04,z+s],[x,.75+s*.2,z+s],.02)}
+ for(let i=0;i<4;i++){const x=4.4+i*1.1,z=2.75;MX=mat4(x,.75,z,-.2);box('frame',-.5,0,-.85,.5,.03,.85);box('black',-.48,.03,-.83,.48,.035,.83);MX=null;for(const s of[-.7,.7])bar('steel',[x,.04,z+s],[x,.75+s*.2,z+s],.02)}
  /* parking columns and beam: assumed, none on the drawings */
  for(const[x,z]of[[1.6,fl+.32],[4.7,fl+.32],[7,bz-.05],[9.7,bz-.05],[RIGHT+.35,2],[RIGHT+.35,6],[RIGHT+.35,10]])cyl('lamp',x,-.178,z,.045,.012);
  F=0;L='base';for(const[x,z]of[[sx1+.13,fl-.2],[gx(868),fl-.2],[gx(1108),uz(1622)-.2],[RIGHT+.14,uz(1622)-.2]]){box('taupe',x-.12,YARD,z-.2,x+.12,2.87,z+.2);solid(x-.12,z-.2,x+.12,z+.2,-1,3)}
@@ -465,8 +483,14 @@ function build(){
   for(let i=0;i<3;i++)tread(rect(sx1,z0+d*i,sx2,z0+d*(i+1)),r*n++,3,.2);
   slopeRail(sx0+.03,z8,r,z0,r*8,5);slopeRail(sx1+.03,z8,r,z0,r*8,5);slopeRail(sx1+.03,z0+.02,r*12,uz(696),3,3);
   railing(sx0+.03,z0,sx0+.03,.03,r*9,3);railing(sx0+.03,.03,sx1,.03,r*10,3);solid(sx1-.03,z0,sx1+.03,z8,3,7.1);solid(sx0,0,sx0+.05,z8,3,7.1);solid(sx1,0,sx2,.05,3,7)}
+ /* stair 3: 16 risers from the second floor to the terrace. Concept, not on the drawings */
+ F=2;{const r=3.1/16,z8=uz(822),z0=uz(620),d=(z8-z0)/8,c=[sx1,z0],top=uz(494);let n=1;for(let i=0;i<8;i++)tread(rect(sx0,z8-d*(i+1),sx1,z8-d*i),r*n++,6);
+  tread([[sx0,z0],[sx0,top],c],r*n++,6);tread([[sx0,top],[sx1,top],c],r*n++,6);tread([[sx1,top],[sx2,top],c],r*n++,6,.15);tread([[sx2,top],[sx2,z0],c],r*n++,6,.15);
+  for(let i=0;i<3;i++)tread(rect(sx1,z0+d*i,sx2,z0+d*(i+1)),r*n++,6);
+  slopeRail(sx0+.03,z8,r,z0,r*8,5);slopeRail(sx1+.03,z8,r,z0,r*8,5);slopeRail(sx1+.03,z0+.02,r*12,uz(696),r*15,3);
+  solid(sx1-.03,z0,sx1+.03,z8,6,10.1);solid(sx0,0,sx0+.05,z8,6,10.1);solid(sx1,0,sx2,.05,6,10)}
  /* second floor stair hall */
- F=2;railing(sx0+.03,uz(822),sx0+.03,cz-.03,0,6);railing(sx0+.03,cz-.03,sx1,cz-.03,0,6);railing(sx0+.03,uz(822)+.03,sx1,uz(822)+.03,0,6);railing(sx1+.03,uz(822),sx1+.03,uz(696),0,6);
+ F=2;railing(sx0+.03,uz(822),sx0+.03,cz-.03,0,6);railing(sx0+.03,cz-.03,sx1,cz-.03,0,6);
  F=1;railing(sx0+.03,cz-.03,sx0+.05,cz-.03,0,3);
  /* timber fins screening the stairwell */
  for(const f of[1,2]){F=f;L='full';for(let z=.05;z<uz(822);z+=.2)box('clad',sx0-.1,-.13,z,sx0-.02,2.87,z+.05);for(let x=sx0;x<(f===2?sx2:sx1);x+=.2)box('clad',x,-.13,-.1,x+.05,2.87,-.02);L='cut';for(let z=.05;z<uz(822);z+=.2)box('clad',sx0-.1,-.13,z,sx0-.02,1.2,z+.05);L='base'}
@@ -608,7 +632,7 @@ let mode='out',flr=0,fly=null,lift=0,liftTo=0;
 const PRE={Front:[[8.5,3.6,31],[5.2,3.9,8]],Corner:[[22.5,8,26],[5.3,3.6,7.5]],Parking:[[1.9,1.5,18.6],[7,1.6,9]],Stairs:[[-9.5,6.2,19.5],[2,3.6,7]],Rear:[[17,8.5,-15],[5.5,3.8,6]],Top:[[5.5,36,9],[5.5,0,7.2]]};
 const PP={Above:[[8,19,25.5],[6.4,0,15.6]],Street:[[17.6,6.5,30],[7,.4,14]],Driver:[[11.2,1.9,30],[7.6,.6,12]]};
 function goTo(p,t,ms=1300){const as=innerWidth/innerHeight,k=as<.8&&mode!=='walk'?1+(.8-as)*.8:1;const T1=V(...t),P1=V(...p).sub(T1).multiplyScalar(k).add(T1);if(calm||!ms){cam.position.copy(P1);ctl.target.copy(T1);ctl.update();dirty=2;return}fly={p0:cam.position.clone(),p1:P1,t0:ctl.target.clone(),t1:T1,s:performance.now(),ms}}
-function show(){for(let i=0;i<3;i++){const G=LEV[i],cut=mode==='apart'||((mode==='floor'||mode==='man')&&i===flr)||(mode==='park'&&!showB&&i===0);G.full.visible=!cut;G.cut.visible=cut;G.all.visible=mode==='park'?(i===0||showB):(mode!=='floor'&&mode!=='man')||i<=flr}LEV[3].all.visible=mode==='out'||mode==='walk'||(mode==='park'&&showB);R.shadowMap.needsUpdate=true;dirty=2}
+function show(){for(let i=0;i<3;i++){const G=LEV[i],cut=mode==='apart'||((mode==='floor'||mode==='man')&&i===flr)||(mode==='park'&&!showB&&i===0);G.full.visible=!cut;G.cut.visible=cut;G.all.visible=mode==='park'?(i===0||showB):(mode!=='floor'&&mode!=='man')||i<=flr}LEV[3].all.visible=((mode==='floor'||mode==='man')&&flr===3)||mode==='out'||mode==='walk'||(mode==='park'&&showB);R.shadowMap.needsUpdate=true;dirty=2}
 const outFov=()=>innerWidth/innerHeight<.8?60:45;
 function setMode(m,f=flr){const was=mode;mode=m;flr=f;liftTo=m==='apart'?1:0;if(m!=='apart')lift=0,liftNow();show();stopTour();ctl.enabled=m!=='walk'&&m!=='photo';ctl.autoRotate=false;near.intensity=0;if(was==='man'&&m!=='man')manLeave();if(m==='park')showB=false;
  cam.fov=m==='walk'?(innerWidth<innerHeight?74:66):outFov();cam.updateProjectionMatrix();
@@ -631,7 +655,7 @@ function step(dx,dz){const free=SOL.filter(s=>!(s.right&&gateK>.5)&&!hit(s,me.x,
  for(const[a,b]of[[dx,0],[0,dz]]){const nx=me.x+a,nz=me.z+b;if(nx<-30||nx>40||nz<-20||nz>40)continue;const g=ground(nx,nz,me.y);if(g<me.y-1.1)continue;if(free.some(s=>hit(s,nx,nz,g)))continue;me.x=nx;me.z=nz;me.y=g}where()}
 function walkTo(x,z,y,yaw,name){Object.assign(me,{x,z,y,eye:y+1.58,yaw,pit:-.06});look();where(name)}
 function look(){cam.position.set(me.x,me.eye,me.z);cam.rotation.set(me.pit,me.yaw,0,'YXZ');dirty=2}
-const levelOf=y=>y>5.2?2:y>2.6?1:0;let place='';
+const levelOf=y=>y>8.3?3:y>5.2?2:y>2.6?1:0;let place='';
 function where(){const f=levelOf(me.y);let r=null;if(me.y>-.2||f)r=ROOMS[f].find(q=>{const a=q[6];return me.x>=FL[f].X(a[0])-.08&&me.x<=FL[f].X(a[2])+.08&&me.z>=FL[f].Z(a[1])-.08&&me.z<=FL[f].Z(a[3])+.08});
  const n=r?`${FL[f].name}, ${r[1]==='Outside'?'':r[1]+', '}${r[0]}|${/×/.test(r[2])?r[2]+' cm':r[2]}`:me.x<2.1&&me.z<13.2&&(f||me.y>-.2)?`${FL[f].name}, stairs|`:me.z<SZ(1580)+1&&me.x>-1&&me.x<11.6?(me.z>8?'Car parking|3 cars under the first floor':'Side yard|'):'Road in front|1.8 m wide';
  near.position.set(me.x,LV[f]+2.45,me.z);near.intensity=r&&r[5]!=='deck'?2.2+5*nightK:0;if(n!==place){place=n;const[a,b]=n.split('|');$('t1').textContent=a;$('t2').textContent=b}drawMap()}
@@ -750,11 +774,12 @@ function manTo(x,z){const f=man.f;if(man.stairs)return;const p=route(f,man.x,man
  const L=p[p.length-1],off=Math.hypot(L[0]-x,L[1]-z);man.path=p;man.k=0;man.worst=null;man.rep=null;man.off=off;pin.visible=false;drawDots(p)}
 function drawDots(p){dots.clear();const g=new THREE.CircleGeometry(.045,14).rotateX(-Math.PI/2),m=new THREE.MeshBasicMaterial({color:'#fff',toneMapped:false,transparent:true,opacity:.95});for(let i=0;i<p.length;i+=5){const o=new THREE.Mesh(g,m);o.position.set(p[i][0],(ground(p[i][0],p[i][1],LV[man.f])||0)+.035,p[i][1]);o.renderOrder=5;dots.add(o)}}
 /* stairs, following the treads as drawn */
-const ST=[[[0,560,1700],[0,470,1701],[0,375,1690],[0,375,1600],[0,375,1290],[1,380,1200],[1,380,1160]],[[1,380,1000],[1,380,850],[1,380,640],[1,382,565],[1,440,540],[1,494,560],[1,494,640],[1,494,740],[2,495,860]]];
-function climb(up){if(man.stairs)return;const s=man.f===0?0:man.f===1?(up?1:0):1;if(!up&&man.f===0||up&&man.f===2)return;let p=ST[s].map(q=>[FL[q[0]].X(q[1]),FL[q[0]].Z(q[2])]);if(!up)p.reverse();const o=[];for(let i=1;i<p.length;i++){const n=Math.ceil(Math.hypot(p[i][0]-p[i-1][0],p[i][1]-p[i-1][1])/.06);for(let k=0;k<n;k++)o.push([p[i-1][0]+(p[i][0]-p[i-1][0])*k/n,p[i-1][1]+(p[i][1]-p[i-1][1])*k/n])}o.push(p[p.length-1]);for(let k=0;k<12;k++)for(let i=1;i<o.length-1;i++)o[i]=[(o[i-1][0]+2*o[i][0]+o[i+1][0])/4,(o[i-1][1]+2*o[i][1]+o[i+1][1])/4];
- man.stairs={to:man.f+(up?1:-1),up};man.x=o[0][0];man.z=o[0][1];man.y=ground(man.x,man.z,LV[man.f]+(up?0:.1));man.path=o;man.k=0;man.rep=null;man.worst=null;pin.visible=false;dots.clear();if(up)setFloorView(man.f+1);man.follow=false;manCam();ui()}
+const ST=[[[0,560,1700],[0,470,1701],[0,375,1690],[0,375,1600],[0,375,1290],[1,380,1200],[1,380,1160]],[[1,380,1000],[1,380,850],[1,380,640],[1,382,565],[1,440,540],[1,494,560],[1,494,640],[1,494,740],[2,495,860]],[[2,470,890],[2,385,880],[2,380,810],[2,380,640],[2,382,565],[2,440,540],[2,494,560],[2,494,640],[2,494,720],[2,500,775],[2,560,777],[2,650,800],[2,700,860]]];
+function climb(up){if(man.stairs)return;const s=up?man.f:man.f-1;if(s<0||s>2)return;let p=ST[s].map(q=>[FL[q[0]].X(q[1]),FL[q[0]].Z(q[2])]);if(!up)p.reverse();const o=[];for(let i=1;i<p.length;i++){const n=Math.ceil(Math.hypot(p[i][0]-p[i-1][0],p[i][1]-p[i-1][1])/.06);for(let k=0;k<n;k++)o.push([p[i-1][0]+(p[i][0]-p[i-1][0])*k/n,p[i-1][1]+(p[i][1]-p[i-1][1])*k/n])}o.push(p[p.length-1]);for(let k=0;k<12;k++)for(let i=1;i<o.length-1;i++)o[i]=[(o[i-1][0]+2*o[i][0]+o[i+1][0])/4,(o[i-1][1]+2*o[i][1]+o[i+1][1])/4];
+ man.stairs={to:man.f+(up?1:-1),up};man.x=o[0][0];man.z=o[0][1];man.y=ground(man.x,man.z,LV[man.f]+(up?0:.1));man.path=o;man.k=0;man.rep=null;man.worst=null;pin.visible=false;dots.clear();if(up)setFloorView(Math.min(2,man.f+1));man.follow=false;manCam();ui()}
+const s3=s=>s.to===3||(s.to===2&&!s.up);
 function setFloorView(f){flr=f;show();for(const k in HEAT)HEAT[k].visible=man.heat&&+k===f&&!man.stairs}
-function manFloor(f){Object.assign(man,{f,path:null,stairs:null,rep:null,k:0});const s=[[462,1090],[500,893],[600,893]][f],p=route(f,FL[f].X(s[0]),FL[f].Z(s[1]),FL[f].X(s[0]),FL[f].Z(s[1]));const q=p?p[0]:[FL[f].X(s[0]),FL[f].Z(s[1])];man.x=q[0];man.z=q[1];man.y=ground(man.x,man.z,LV[f]);man.yaw=Math.PI/2;pin.visible=false;dots.clear();flr=f;manShow();setFloorView(f);manCam();manMeasure(false);ui()}
+function manFloor(f){Object.assign(man,{f,path:null,stairs:null,rep:null,k:0});const s=[[462,1090],[500,893],[600,893],[760,950]][f],p=route(f,FL[f].X(s[0]),FL[f].Z(s[1]),FL[f].X(s[0]),FL[f].Z(s[1]));const q=p?p[0]:[FL[f].X(s[0]),FL[f].Z(s[1])];man.x=q[0];man.z=q[1];man.y=ground(man.x,man.z,LV[f]);man.yaw=Math.PI/2;pin.visible=false;dots.clear();flr=f;manShow();setFloorView(f);manCam();manMeasure(false);ui()}
 function manShow(){if(man.heat)heat(man.f);for(const k in HEAT)HEAT[k].visible=mode==='man'&&man.heat&&+k===man.f&&!man.stairs}
 function manCam(){const y=LV[man.f];if(man.follow){const b=2.9;goTo([man.x-Math.sin(man.yaw)*b,man.y+2.7,man.z-Math.cos(man.yaw)*b],[man.x,man.y+.95,man.z],700)}else if(man.stairs)goTo([man.x+2.2,man.y+6,man.z+3.6],[man.x,man.y+.8,man.z],700);else goTo([man.x+1.2,man.y+8.6,man.z+5.4],[man.x,man.y+.3,man.z],900)}
 function manSpace(x,y){const r=new THREE.Raycaster();r.setFromCamera(new THREE.Vector2(x/cv.clientWidth*2-1,1-y/cv.clientHeight*2),cam);const pt=V(0,0,0);for(const h of man.f?[LV[man.f]]:[0,YARD]){if(!r.ray.intersectPlane(new THREE.Plane(V(0,1,0),-h),pt))continue;if(h===0&&ground(pt.x,pt.z,0)<-.05)continue;return[pt.x,pt.z]}return null}
@@ -762,9 +787,9 @@ function manSpace(x,y){const r=new THREE.Raycaster();r.setFromCamera(new THREE.V
 function manTick(dt){if(!man.ready)return;const ox=man.x,oy=man.y,oz=man.z;const p=man.path;let mv=0;if(p){const v=man.stairs?.75:1.05;let left=v*dt;while(left>0&&man.k<p.length-1){const q=p[man.k+1],dx=q[0]-man.x,dz=q[1]-man.z,l=Math.hypot(dx,dz);if(l<=left){man.x=q[0];man.z=q[1];man.k++;left-=l}else{man.x+=dx/l*left;man.z+=dz/l*left;left=0}}
    const a=p[Math.min(p.length-1,man.k+4)];let w=Math.atan2(a[0]-man.x,a[1]-man.z)-man.yaw;if(Math.hypot(a[0]-man.x,a[1]-man.z)>.04){w=Math.atan2(Math.sin(w),Math.cos(w));man.yaw+=w*Math.min(1,dt*7)}mv=1;
    if(!man.stairs){const h=a,r=across(man.f,man.x,man.z,Math.sin(man.yaw),Math.cos(man.yaw));if(Math.abs(w)<.25&&(!man.worst||r.w<man.worst.w))man.worst={...r,x:man.x,z:man.z}}
-   if(man.k>=p.length-1){man.path=null;mv=0;dots.clear();if(man.stairs){const t=man.stairs.to,up2=t===1&&!man.stairs.up;man.stairs=null;man.f=t;man.rep=['Reached the '+FL[t].name.toLowerCase(),t===2||up2?'Upper stair: about 1.2 m wide, 19 cm steps':'Lower stair: about 1.2 m wide, 16 cm steps'];setFloorView(t);manShow();manCam();ui()}
+   if(man.k>=p.length-1){man.path=null;mv=0;dots.clear();if(man.stairs){const t=man.stairs.to,up2=t===1&&!man.stairs.up;man.stairs=null;man.f=t;man.rep=['Reached the '+FL[t].name.toLowerCase(),t===3?'Through the stair tower door. 1.2 m wide stair, 19 cm steps':t===2||up2?'Upper stair: about 1.2 m wide, 19 cm steps':'Lower stair: about 1.2 m wide, 16 cm steps'];setFloorView(t);manShow();manCam();ui()}
     else if(man.worst){const c=cls(man.worst.w),nm=[man.worst.a.n,man.worst.b.n].filter(Boolean),wh=roomAt(man.f,man.worst.x,man.worst.z);man.rep=[`${c[1]}: narrowest ${cmt(man.worst.w)}`,(man.off>.3?'As close as he can get. ':'')+(nm.length?`Between ${nm[0]===nm[1]?(nm[0]==='wall'?'two walls or door sides':'two '+nm[0]+'s'):nm.join(' and ')}`:'')+(wh?`, ${wh}`:'')];setLine(pin,man.f,man.worst.x,man.worst.z,man.worst,c[2])}}}
-  const g=ground(man.x,man.z,man.y+.02);if(g>-5)man.y+=(g-man.y)*Math.min(1,dt*(man.stairs?9:12));
+  if(man.stairs&&s3(man.stairs)){const w=man.y>8.9?3:2;if(w!==flr)setFloorView(w)}const g=ground(man.x,man.z,man.y+.02);if(g>-5)man.y+=(g-man.y)*Math.min(1,dt*(man.stairs?9:12));
   const tw=mv?1:0;man.w=(man.w||0)+(tw-(man.w||0))*Math.min(1,dt*8);aW.setEffectiveWeight(man.w);aI.setEffectiveWeight(1-man.w);aW.timeScale=man.stairs?.75:.86;mix.update(dt);
   MGp.position.set(man.x,man.y,man.z);MGp.rotation.y=man.yaw;ring.position.set(man.x,man.y+.03,man.z);ring.rotation.y=man.yaw;manMeasure(!!mv);
   if(man.follow&&mv&&!fly){const b=2.9,k=Math.min(1,dt*2.2);cam.position.lerp(V(man.x-Math.sin(man.yaw)*b,man.y+2.7,man.z-Math.cos(man.yaw)*b),k);ctl.target.lerp(V(man.x,man.y+.95,man.z),k*1.6)}
@@ -772,11 +797,11 @@ function manTick(dt){if(!man.ready)return;const ox=man.x,oy=man.y,oz=man.z;const
   if(mv||man.w>.02)R.shadowMap.needsUpdate=true;dirty=2}
 function manEnter(){MGp.visible=ring.visible=true;$('t1').textContent='Bringing the man in…';$('t2').textContent='';loadMan().then(()=>{if(mode==='man')manFloor(flr)}).catch(()=>{$('t1').textContent='The man could not load';$('t2').textContent='Check your connection and try again'})}
 function manLeave(){MGp.visible=ring.visible=ln.visible=pin.visible=false;dots.clear();man.path=null;man.stairs=null;tagA.style.display=tagB.style.display='none';for(const k in HEAT)HEAT[k].visible=false}
-function manUi(add){{const b=add('Is the space okay?',()=>$('space').showModal());b.id='ask'}FL.forEach((f,i)=>add(f.name,()=>{man.follow=false;manFloor(i)},man.f===i&&!man.stairs));add('Behind him',e=>{man.follow=!man.follow;e.target.setAttribute('aria-pressed',man.follow);manCam()},man.follow);if(man.f<2)add('Climb stairs',()=>climb(true));if(man.f>0)add('Go down',()=>climb(false));add('Space colours',e=>{man.heat=!man.heat;e.target.setAttribute('aria-pressed',man.heat);manShow();dirty=2},man.heat)}
+function manUi(add){{const b=add('Is the space okay?',()=>$('space').showModal());b.id='ask'}FL.forEach((f,i)=>add(f.name,()=>{man.follow=false;manFloor(i)},man.f===i&&!man.stairs));add('Behind him',e=>{man.follow=!man.follow;e.target.setAttribute('aria-pressed',man.follow);manCam()},man.follow);if(man.f<3)add(man.f===2?'Climb to terrace':'Climb stairs',()=>climb(true));if(man.f>0)add('Go down',()=>climb(false));add('Space colours',e=>{man.heat=!man.heat;e.target.setAttribute('aria-pressed',man.heat);manShow();dirty=2},man.heat)}
 
 /* ===== LABELS ===== */
 const lab=$('labels');let labOn=true,labs=[];
-function mkLabels(){lab.innerHTML='';labs=[];if(mode!=='floor'&&mode!=='apart')return;for(let f=0;f<3;f++)if(mode==='apart'||f===flr)ROOMS[f].forEach((r,i)=>{const b=document.createElement('button');b.innerHTML=`<b>${r[0]}</b><span>${r[2]}</span>`;b.title='Walk inside';b.onclick=()=>room(f,i);lab.append(b);labs.push({b,f,p:V(FL[f].X(r[3]),0,FL[f].Z(r[4])),s:r[5]==='wet'||r[5]==='deck'?1:0})});labs.sort((a,b)=>a.s-b.s)}
+function mkLabels(){lab.innerHTML='';labs=[];if(mode!=='floor'&&mode!=='apart')return;for(let f=0;f<(mode==='apart'?3:4);f++)if(mode==='apart'||f===flr)ROOMS[f].forEach((r,i)=>{const b=document.createElement('button');b.innerHTML=`<b>${r[0]}</b><span>${r[2]}</span>`;b.title='Walk inside';b.onclick=()=>room(f,i);lab.append(b);labs.push({b,f,p:V(FL[f].X(r[3]),0,FL[f].Z(r[4])),s:r[5]==='wet'||r[5]==='deck'?1:0})});labs.sort((a,b)=>a.s-b.s)}
 function placeLabels(){if(!labs.length)return;const W=cv.clientWidth,H=cv.clientHeight,used=[],v=V(0,0,0);for(const l of labs){if(!labOn){l.b.style.display='none';continue}v.copy(l.p);v.y=LEV[l.f].all.position.y+.5;v.project(cam);const x=(v.x+1)/2*W,y=(1-v.y)/2*H;l.b.style.display='block';const w=l.w||(l.w=l.b.offsetWidth),h=l.h||(l.h=l.b.offsetHeight);const r=[x-w/2,y-h/2,x+w/2,y+h/2];
  if(v.z>1||r[0]<0||r[2]>W||y<76||y>H-150||used.some(u=>r[0]<u[2]+3&&r[2]>u[0]-3&&r[1]<u[3]+2&&r[3]>u[1]-2)){l.b.style.display='none';continue}used.push(r);l.b.style.transform=`translate(${r[0]}px,${r[1]}px)`}}
 
