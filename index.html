@@ -29,6 +29,8 @@ h1{font-size:18px;line-height:1.15;margin:0;font-weight:700}header p{margin:3px 
 #photo{position:fixed;inset:0;overflow-x:auto;overflow-y:hidden;background:#1d2022;scrollbar-width:none;display:flex}#photo[hidden]{display:none}#photo img{cursor:pointer;display:block;margin:auto;flex:none;height:100%;min-width:100%;object-fit:cover}
 #photo.fit img{height:auto;width:100%}#photo.tall img{height:100%;width:100%;min-width:0;object-fit:contain}
 #turn{position:fixed;inset:0;width:100%;height:100%;touch-action:none;cursor:grab;background:#8fa0a8}#turn[hidden]{display:none}
+#real{position:fixed;inset:0;width:100%;height:100%;touch-action:none;cursor:grab;transition:opacity .35s}#real:active{cursor:grabbing}#real[hidden]{display:none}
+#prog{position:fixed;left:50%;top:45%;transform:translate(-50%,-50%);width:220px;background:var(--pl);border-radius:14px;padding:14px 18px;font-weight:600;text-align:center;pointer-events:none}#prog[hidden]{display:none}#prog b{display:block;height:6px;border-radius:3px;background:var(--line);margin-top:10px;overflow:hidden}#prog i{display:block;height:100%;background:var(--acc);transform:scaleX(0);transform-origin:0 0;transition:transform .25s}
 [data-turn=on] #spin,[data-turn=on] #sunb,[data-turn=on] #sunrow,[data-mode=photo] #spin,[data-mode=photo] #sunb{display:none}
 #side{position:fixed;right:12px;top:72px;background:var(--pl);border-radius:14px;padding:6px;display:none}#map{display:block;width:128px;cursor:pointer;border-radius:8px}
 #stick{position:fixed;left:18px;bottom:138px;width:112px;height:112px;border-radius:50%;background:rgba(245,242,236,.42);border:2px solid rgba(245,242,236,.9);touch-action:none;display:none}#stick i{position:absolute;left:50%;top:50%;width:48px;height:48px;margin:-24px;border-radius:50%;background:var(--pl)}
@@ -42,6 +44,8 @@ dialog h2{margin:0 0 10px;font-size:22px;line-height:1.15}dialog h3{margin:16px 
 <canvas id="view" aria-label="3D model of the building. Drag to rotate, pinch or scroll to zoom."></canvas>
 <div id="photo" hidden><img id="still" alt="" draggable="false"></div>
 <canvas id="turn" hidden role="img" aria-label="Realistic view of the building. Drag to turn around it, pinch or scroll to zoom."></canvas>
+<canvas id="real" hidden aria-label="Realistic 3D model of the building. Drag in any direction to turn it, also from above. Pinch or scroll to zoom."></canvas>
+<div id="prog" role="status" hidden><span>Opening the 3D view</span><b><i id="pbar"></i></b></div>
 <div id="labels"></div>
 <header><h1 id="t1">Anayara apartments</h1><p id="t2">5 flats on 3 floors, 3 car spaces</p></header>
 <div id="tools">
@@ -82,11 +86,17 @@ function chips(list){const c=$('chips');c.innerHTML='';for(const[t,fn,on]of list
 function app(){if(!appP)appP=import('./app3d.js').then(()=>APP=window.APP).catch(e=>{appP=null;console.error(e);throw e});return appP}
 /* run something in the 3D model; the buttons keep working while it loads */
 function in3d(key,fn){want=key;if(APP){busy('');fn(APP);return}busy('Opening the 3D model');requestAnimationFrame(()=>setTimeout(()=>app().then(a=>{if(want===key){busy('');fn(a)}}).catch(()=>busy('The 3D model could not load. Check the internet and tap again.')),30))}
-function hideFlat(){$('photo').hidden=true;$('turn').hidden=true;document.body.dataset.turn='off'}
+function hideFlat(){$('photo').hidden=true;$('turn').hidden=true;realOff(phone);document.body.dataset.turn='off'}
+/* outside: a true 3D model that turns in every direction. A photo stands in while it loads; the old turning pictures are the spare */
+let REAL=null,realP=null,realBad=false,pend=null;
+function realOff(free){$('real').hidden=true;$('prog').hidden=true;if(REAL){if(free)REAL.free();else REAL.hide()}}
+function real(){if(!realP)realP=import('./real.js').then(m=>m.start($('real'),p=>{$('pbar').style.transform='scaleX('+p+')'})).then(a=>{REAL=a;$('prog').hidden=true;if(tOn())realOn(true);return a}).catch(e=>{console.error(e);realBad=true;$('prog').hidden=true;if(tOn()){outChips();tload()}});return realP}
+function realOn(first){const c=$('real');c.hidden=false;REAL.show();$('prog').hidden=true;outChips();if(pend){REAL.view(pend,first?1:900);pend=null}
+ if(first){c.style.opacity=0;requestAnimationFrame(()=>requestAnimationFrame(()=>{c.style.opacity=1;setTimeout(()=>{if(tOn())$('turn').hidden=true},450)}))}else{c.style.opacity=1;$('turn').hidden=true}}
+function outChips(){const L=realBad?[['Front',0],['Left corner',33],['Right corner',4],['Right side',9],['Rear',18],['Stairs side',27]].map(([k,n])=>[k,()=>turnTo(n*TK)]):[['Front','front'],['Top','top'],['Drone','drone'],['Left corner','left'],['Right corner','right'],['Right side','side'],['Rear','rear'],['Stairs side','stairs']].map(([k,n])=>[k,()=>{if(REAL)REAL.view(n);else pend=n}]);chips(L)}
 function go(m){cur=m;tabs(m);
- if(m==='photo'){document.body.dataset.mode='photo';$('turn').hidden=true;document.body.dataset.turn='off';$('labels').innerHTML='';chips(PHO.map((p,i)=>[p[1],()=>photo(i),i===phI]));photo(phI);return}
- if(m==='out'&&!free3){want='';busy('');if(APP)APP.sleep();document.body.dataset.mode='out';$('labels').innerHTML='';$('photo').hidden=true;title('Anayara apartments','Drag to turn, pinch to zoom');
-  chips([...[['Front',0],['Left corner',33],['Right corner',4],['Right side',9],['Rear',18],['Stairs side',27]].map(([k,n])=>[k,()=>turnTo(n*TK)]),['3D model',()=>{free3=true;go('out')}]]);$('turn').hidden=false;document.body.dataset.turn='on';tload();ts.dirty=true;return}
+ if(m==='photo'){document.body.dataset.mode='photo';$('turn').hidden=true;realOff();document.body.dataset.turn='off';$('labels').innerHTML='';chips(PHO.map((p,i)=>[p[1],()=>photo(i),i===phI]));photo(phI);return}
+ if(m==='out'&&!free3){want='';busy('');if(APP)APP.sleep();document.body.dataset.mode='out';$('labels').innerHTML='';$('photo').hidden=true;title('Anayara apartments',realBad?'Drag to turn, pinch to zoom':'Drag any way to turn, pinch to zoom');outChips();document.body.dataset.turn='on';if(REAL&&!REAL.lost){realOn();return}$('turn').hidden=false;ts.rest=1;if(realBad)tload();else{$('prog').hidden=false;sharp(33*TK);real()}ts.dirty=true;return}
  if(!APP){title({floor:'Floors',park:'Parking',walk:'Walk',man:'Person',out:'3D model'}[m],'Opening');$('chips').innerHTML=''}
  in3d(m,a=>{hideFlat();a.open(m)})}
 /* photos: a small preview shows at once, then the sharp picture */
@@ -121,20 +131,20 @@ let tl=performance.now();function tick(now){const dt=Math.min(.05,(now-tl)/1000)
   if(ts.dirty){ts.dirty=false;tdraw()}}requestAnimationFrame(tick)}
 {const P=new Map(),dist=()=>{const[a,b]=[...P.values()];return Math.hypot(a.x-b.x,a.y-b.y)};let pd=0,lt=0,moved=0;
  const end=e=>{if(!P.delete(e.pointerId))return;ts.d=P.size>0;if(!ts.d){if(performance.now()-lt>90)ts.v=0;if(ts.rest)ts.dirty=true}};
- tcv.addEventListener('pointerdown',e=>{if(P.size>1)P.clear();P.set(e.pointerId,{x:e.clientX,y:e.clientY});try{tcv.setPointerCapture(e.pointerId)}catch(_){}ts.v=0;ts.d=true;moved=0;if(ts.go){ts.go=null;ts.rest=0}if(P.size===2)pd=dist()});
+ tcv.addEventListener('pointerdown',e=>{if(!realBad)return;if(P.size>1)P.clear();P.set(e.pointerId,{x:e.clientX,y:e.clientY});try{tcv.setPointerCapture(e.pointerId)}catch(_){}ts.v=0;ts.d=true;moved=0;if(ts.go){ts.go=null;ts.rest=0}if(P.size===2)pd=dist()});
  tcv.addEventListener('pointermove',e=>{const q=P.get(e.pointerId);if(!q)return;const dx=e.clientX-q.x,dy=e.clientY-q.y,t=performance.now(),dt=Math.max(8,t-lt);lt=t;q.x=e.clientX;q.y=e.clientY;
   if(P.size===2){const n=dist();ts.z=Math.max(1,Math.min(3.2,ts.z*n/(pd||n)));pd=n;ts.x+=dx/2;ts.y+=dy/2;ts.v=0;ts.dirty=true;return}
   moved+=Math.abs(dx);if(ts.z>1)ts.y+=dy;if(moved<4){ts.dirty=true;return}
   ts.rest=0;const da=-dx*TN/Math.max(360,Math.min(1100,innerWidth*.95))/Math.sqrt(ts.z);ts.a+=da;ts.v=ts.v*.7+da/dt*1000*.3;ts.v=Math.max(-260,Math.min(260,ts.v));ts.dirty=true});
  for(const n of['pointerup','pointercancel','lostpointercapture'])tcv.addEventListener(n,end);
- tcv.addEventListener('wheel',e=>{e.preventDefault();ts.z=Math.max(1,Math.min(3.2,ts.z*Math.exp(-e.deltaY*.0016)));ts.dirty=true},{passive:false});
- tcv.addEventListener('dblclick',()=>{ts.z=ts.z>1?1:2;ts.dirty=true});addEventListener('resize',()=>ts.dirty=true);
- addEventListener('keydown',e=>{if(tOn()&&/^Arrow(Left|Right)$/.test(e.key)){ts.rest=0;glide(Math.round(ts.a/TK)*TK+(e.key==='ArrowLeft'?-TK:TK),220,settle)}})}
+ tcv.addEventListener('wheel',e=>{e.preventDefault();if(!realBad)return;ts.z=Math.max(1,Math.min(3.2,ts.z*Math.exp(-e.deltaY*.0016)));ts.dirty=true},{passive:false});
+ tcv.addEventListener('dblclick',()=>{if(!realBad)return;ts.z=ts.z>1?1:2;ts.dirty=true});addEventListener('resize',()=>ts.dirty=true);
+ addEventListener('keydown',e=>{if(tOn()&&realBad&&/^Arrow(Left|Right)$/.test(e.key)){ts.rest=0;glide(Math.round(ts.a/TK)*TK+(e.key==='ArrowLeft'?-TK:TK),220,settle)}})}
 document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>{if(b.dataset.m==='out')free3=false;go(b.dataset.m)});
 for(const[a,b]of[['info','notes']])$(a).onclick=()=>$(b).showModal();$('close').onclick=()=>$('notes').close();$('sclose').onclick=()=>$('space').close();
-window.SHELL={flat(){free3=false;go('out')},tabs,ts,tim,tkey,turnTo,go,photo,tick,phone,get APP(){return APP}};
+window.SHELL={flat(){free3=false;go('out')},tabs,ts,tim,tkey,turnTo,go,photo,tick,phone,get APP(){return APP},get REAL(){return REAL},real};
 go('photo');requestAnimationFrame(tick);
 /* quietly fetch the small pictures once the first photo is up */
-setTimeout(()=>{for(const p of PHO)if(!p[3])new Image().src='ph/s/'+p[0]+'.webp';tload()},1200);
+setTimeout(()=>{for(const p of PHO)if(!p[3])new Image().src='ph/s/'+p[0]+'.webp';if(!(navigator.connection&&navigator.connection.saveData))real()},1200);
 
 </script></body></html>
