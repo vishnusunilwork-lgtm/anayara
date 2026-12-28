@@ -556,6 +556,9 @@ const envG=new THREE.Mesh(new THREE.CircleGeometry(200,24).rotateX(-Math.PI/2),n
 await breathe();
 /* ===== MERGE GEOMETRY INTO GROUPS ===== */
 build();await breathe();site();await breathe();
+/* where two finishes share one plane, always show the same one on top, so nothing flickers */
+{const ORD=['hcore','grass','paver','road','white','taupe','wall','ceil','tile','clad','cap','ledge','pearl','edge','char','rtile','deck','wet','wood','step','sofa','dark','cab','oakF','door','cera','granite','frame','steel','black','glass','rail','rug','lamp','sign'];
+ ORD.forEach((k,i)=>{const m=M[k];if(m&&!m.polygonOffset){m.polygonOffset=true;m.polygonOffsetFactor=0;m.polygonOffsetUnits=3*(ORD.length-i)}})}
 const LEV={};for(const k in Bk){const[g,l,m]=k.split('|');const G=LEV[g]||(LEV[g]={});const q=G[l]||(G[l]=new THREE.Group());if(!G.all){G.all=new THREE.Group();root.add(G.all)}G.all.add(q);
  const b=new THREE.BufferGeometry(),d=Bk[k];b.setAttribute('position',new THREE.Float32BufferAttribute(d.p,3));b.setAttribute('normal',new THREE.Float32BufferAttribute(d.n,3));b.setAttribute('uv',new THREE.Float32BufferAttribute(d.u,2));
  const me=new THREE.Mesh(b,M[m]);me.castShadow=!['glass','rail','grass','paver','road','lamp'].includes(m);me.receiveShadow=!['glass','rail','lamp'].includes(m);if(m==='glass'||m==='rail')me.renderOrder=3;q.add(me);delete Bk[k]}
@@ -633,6 +636,8 @@ const PRE={Front:[[8.5,3.6,31],[5.2,3.9,8]],Corner:[[22.5,8,26],[5.3,3.6,7.5]],P
 const PP={Above:[[8,19,25.5],[6.4,0,15.6]],Street:[[17.6,6.5,30],[7,.4,14]],Driver:[[11.2,1.9,30],[7.6,.6,12]]};
 function goTo(p,t,ms=1300){const as=innerWidth/innerHeight,k=as<.8&&mode!=='walk'?1+(.8-as)*.8:1;const T1=V(...t),P1=V(...p).sub(T1).multiplyScalar(k).add(T1);if(calm||!ms){cam.position.copy(P1);ctl.target.copy(T1);ctl.update();dirty=2;return}fly={p0:cam.position.clone(),p1:P1,t0:ctl.target.clone(),t1:T1,s:performance.now(),ms}}
 function show(){for(let i=0;i<3;i++){const G=LEV[i],cut=mode==='apart'||((mode==='floor'||mode==='man')&&i===flr)||(mode==='park'&&!showB&&i===0);G.full.visible=!cut;G.cut.visible=cut;G.all.visible=mode==='park'?(i===0||showB):(mode!=='floor'&&mode!=='man')||i<=flr}LEV[3].all.visible=((mode==='floor'||mode==='man')&&flr===3)||mode==='out'||mode==='walk'||(mode==='park'&&showB);R.shadowMap.needsUpdate=true;dirty=2}
+/* the closest drawing distance follows the zoom: far views get much finer depth */
+function fixNear(t){const d=mode==='walk'||mode==='man'&&man.follow?0:cam.position.distanceTo(t||ctl.target),n=Math.max(.08,Math.min(3,d*.07));if(Math.abs(n-cam.near)>cam.near*.04){cam.near=n;cam.updateProjectionMatrix()}}
 const outFov=()=>innerWidth/innerHeight<.8?60:45;
 function setMode(m,f=flr){const was=mode;mode=m;flr=f;liftTo=m==='apart'?1:0;if(m!=='apart')lift=0,liftNow();show();stopTour();ctl.enabled=m!=='walk'&&m!=='photo';ctl.autoRotate=false;near.intensity=0;if(was==='man'&&m!=='man')manLeave();if(m==='park')showB=false;
  cam.fov=m==='walk'?(innerWidth<innerHeight?74:66):outFov();cam.updateProjectionMatrix();
@@ -847,10 +852,10 @@ function frame(now,dt){
   if(tour){const k=(now-tour.t)/6500;me.yaw=tour.y+(calm?0:Math.sin(k*Math.PI*2)*.42);dirty=2;if(k>=1)nextStop()}
   if(dirty)look()
  }else if(mode==='photo'){if(isPano()&&pv.auto){pv.yaw-=dt*.07;dirty=2}}else if(mode==='man'){if(!fly)ctl.update();manTick(dt)}else if(!fly){ctl.update();if(ctl.autoRotate)dirty=2}
- if(dirty>0){dirty--;if(mode==='photo'){if(isPano()){pCam.aspect=innerWidth/innerHeight;pCam.rotation.set(pv.pit,pv.yaw,0,'YXZ');pCam.updateProjectionMatrix();R.render(pScene,pCam)}}else{R.render(scene,cam);placeLabels();if(mode==='man'){if($('space').open)tagA.style.display=tagB.style.display='none'}if(mode==='man'&&!$('space').open){putTag(tagA,ln,man.cur?cmt(man.cur.w):'',man.cur?cls(man.cur.w)[2]:'');putTag(tagB,pin,man.worst?'Narrowest '+cmt(man.worst.w):'',man.worst?cls(man.worst.w)[2]:'')}}}}
+ if(dirty>0){dirty--;if(mode==='photo'){if(isPano()){pCam.aspect=innerWidth/innerHeight;pCam.rotation.set(pv.pit,pv.yaw,0,'YXZ');pCam.updateProjectionMatrix();R.render(pScene,pCam)}}else{fixNear();R.render(scene,cam);placeLabels();if(mode==='man'){if($('space').open)tagA.style.display=tagB.style.display='none'}if(mode==='man'&&!$('space').open){putTag(tagA,ln,man.cur?cmt(man.cur.w):'',man.cur?cls(man.cur.w)[2]:'');putTag(tagB,pin,man.worst?'Narrowest '+cmt(man.worst.w):'',man.worst?cls(man.worst.w)[2]:'')}}}}
 function loop(now){const dt=Math.min(.05,(now-last)/1000);if(dirty&&now-last>30&&now-last<400){if(++slow>10&&PR>.85){PR=Math.max(.85,PR-.2);R.setPixelRatio(PR);size();slow=0}}else slow=Math.max(0,slow-1);last=now;frame(now,dt);if(!window.__stop)requestAnimationFrame(loop)}
 size();ready3=true;setTime(hour);mode='idle';onTex=()=>{dirty=2};
-window.__v={man,manTo,manFloor,climb,manTick,obstacles,ray,across,narrow,grid,heat,loadMan,roomAt,FL,LVV:LV,ROOMS,LEV,M,HANG,WL,setGate,gI,THREE,trees:null,frame,setMode,room,setTime,goTo,PRE,PP,me,cam,ctl,step,walkTo,ground,SOL,cars,R,scene,PT,state,setStyle,pv,get job(){return job},walkable:hit,drive,go,tick:()=>{dirty=2}};
+window.__v={fixNear:t=>fixNear(V(...t)),man,manTo,manFloor,climb,manTick,obstacles,ray,across,narrow,grid,heat,loadMan,roomAt,FL,LVV:LV,ROOMS,LEV,M,HANG,WL,setGate,gI,THREE,trees:null,frame,setMode,room,setTime,goTo,PRE,PP,me,cam,ctl,step,walkTo,ground,SOL,cars,R,scene,PT,state,setStyle,pv,get job(){return job},walkable:hit,drive,go,tick:()=>{dirty=2}};
 for(let i=0;i<3;i++)place3(i,true);
 requestAnimationFrame(t=>{last=t;loop(t)});
 window.APP={open(m){setMode(m)},pano,sleep(){if(mode==='idle')return;stopTour();if(mode==='man')manLeave();mode='idle';labs=[];lab.innerHTML=''}};
