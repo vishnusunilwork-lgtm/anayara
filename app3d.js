@@ -258,7 +258,9 @@ const solid=(x0,z0,x1,z1,y0,y1,t)=>SOL.push({x0:Math.min(x0,x1),z0:Math.min(z0,z
 const surf=(pts,y)=>SURF.push({pts,y});
 const rect=(x0,z0,x1,z1)=>[[x0,z0],[x1,z0],[x1,z1],[x0,z1]];
 /* ===== BUILDING ===== */
-const HANG=[],WL=[];
+const HANG=[],WL=[],DYN={};
+/* parts that move: door leaves, sliding panes, curtains */
+function dyn(id,o){return DYN[id]||(DYN[id]={k:0,base:0,auto:0,parts:[],...o})}
 function hang(x0,x1,y,z,n){for(let i=0;i<n;i++){const x=rr(x0,x1),d=rr(.05,.55);geo('plant',new THREE.PlaneGeometry(.3,.3),mat4(x,y+rr(.02,.16),z+rr(-.08,.06),rr(-.8,.2),rnd()*6,rnd()*6));geo('plant',new THREE.PlaneGeometry(.24,.34),mat4(x,y-d*.7,z+.17,rr(-.2,.1),rr(-.5,.5),rnd()*6))}}
 const inFoot=(f,x,z)=>FOOT[f].some(r=>x>FL[f].X(r[0])+.02&&x<FL[f].X(r[2])-.02&&z>FL[f].Z(r[1])+.02&&z<FL[f].Z(r[3])-.02);
 function extMat(f,d,x,z){ // outside finishes only
@@ -285,14 +287,16 @@ function glazing(f,horiz,a,b,c0,c1,y0,y1,panes,H,slide){
   const c=(c0+c1)/2,t=.045,top=Math.min(y1,H),bx=(m,p,q,u,v,w=t)=>{v=Math.min(v,H);if(v>u)horiz?box(m,p,u,c-w/2,q,v,c+w/2):box(m,c-w/2,u,p,c+w/2,v,q)};
   bx('frame',a,b,y0,y0+t,.07);if(y1<=H)bx('frame',a,b,y1-t,y1,.07);
   const n=panes,s=(b-a)/n;for(let i=0;i<=n;i++){const p=Math.max(a,Math.min(b-t,a+i*s-t/2));bx('frame',p,p+t,y0,y1)}
-  for(let i=0;i<n;i++){let o=0;if(slide&&i===n-1)o=-s*.82;bx('glass',a+i*s+o,a+(i+1)*s+o,y0+t,y1-t,.012)}
+  for(let i=0;i<n;i++){if(slide&&i===n-1){const D=dyn(['g',f,horiz,a,c0].join(),{t:'g',f,x:horiz?(a+b)/2:c,z:horiz?c:(a+b)/2,name:'Sliding door'}),y=Math.min(y1-t,H)-y0-t;D.parts.push({cut:H<2,m:'glass',box:[s,y,.012],at:[horiz?a+(i+.5)*s:c+.02,y0+t+y/2,horiz?c+.02:a+(i+.5)*s],ry:horiz?0:Math.PI/2,sl:horiz?[-s*.82,0]:[0,-s*.82]});continue}
+    let o=0;bx('glass',a+i*s+o,a+(i+1)*s+o,y0+t,y1-t,.012)}
   // outside trim and sill
   for(const s2 of[-1,1]){const cc=s2<0?c0-.06:c1+.06,m=(a+b)/2;if(inFoot(f,horiz?m:cc,horiz?cc:m))continue;
     const e0=s2<0?c0-.07:c1,e1=s2<0?c0:c1+.07,tr=(p,q,u,v)=>{v=Math.min(v,H);if(v>u)horiz?box('char',p,u,e0,q,v,e1):box('char',e0,u,p,e1,v,q)};
     if(!slide)tr(a-.06,b+.06,y0-.06,y0);tr(a-.06,a,y0,y1);tr(b,b+.06,y0,y1);if(y1<=H)tr(a-.06,b+.06,y1,y1+.06)}}
-function curtains(f,horiz,a,b,c0,c1){for(const s of[-1,1]){const cc=s<0?c0-.1:c1+.1,m=(a+b)/2;if(!inFoot(f,horiz?m:cc,horiz?cc:m))continue;
-  bar('steel',horiz?[a-.2,2.3,cc]:[cc,2.3,a-.2],horiz?[b+.2,2.3,cc]:[cc,2.3,b+.2],.012);
-  for(const e of[0,1]){const w=.34,g=new THREE.PlaneGeometry(w,1.65,28,1),P=g.attributes.position;for(let i=0;i<P.count;i++)P.setZ(i,Math.sin((P.getX(i)/w+.5)*Math.PI*10)*.035);g.computeVertexNormals();const p=e?b+.12-w/2:a-.12+w/2;geo('curtain',g,horiz?mat4(p,1.46,cc):mat4(cc,1.46,p,0,Math.PI/2))}}}
+function curtains(f,horiz,a,b,c0,c1,tall){const top=tall?2.42:2.3,h=tall?2.36:1.65;for(const s of[-1,1]){const cc=s<0?c0-.1:c1+.1,m=(a+b)/2;if(!inFoot(f,horiz?m:cc,horiz?cc:m))continue;
+  bar('steel',horiz?[a-.2,top,cc]:[cc,top,a-.2],horiz?[b+.2,top,cc]:[cc,top,b+.2],.012);
+  const D=dyn(['c',f,horiz,a,c0,s].join(),{t:'c',f,x:horiz?m:cc,z:horiz?cc:m,name:'Curtain'});
+  for(const e of[0,1])D.parts.push({cur:1,m:'curtain',w:.34,w1:(b-a+.24)/2+.03,h,at:horiz?[e?b+.12:a-.12,top-.015-h/2,cc+(e?.012:0)]:[cc+(e?.012:0),top-.015-h/2,e?b+.12:a-.12],ry:horiz?0:-Math.PI/2,e})}}
 function wall(f,w,H,cut){
   const X=FL[f].X,Z=FL[f].Z,horiz=(w[2]-w[0])>(w[3]-w[1]),A=horiz?X:Z;
   const x0=X(w[0]),x1=X(w[2]),z0=Z(w[1]),z1=Z(w[3]),c0=horiz?z0:x0,c1=horiz?z1:x1;let cur=horiz?x0:z0;const end=horiz?x1:z1;
@@ -303,14 +307,13 @@ function wall(f,w,H,cut){
     const [s,t]={W:[.9,2.15],V:[1.5,2.15],G:[0,2.3],D:[0,2.1]}[k];
     put(a,b,0,s);if(h>t)put(a,b,t,h);
     if(k!=='D')glazing(f,horiz,a,b,c0,c1,s,t,k==='V'?1:k==='G'?2:Math.max(2,Math.round((b-a)/.62)),h,k==='G');
-    if(full&&k==='W'&&b-a>.9)curtains(f,horiz,a,b,c0,c1);
+    if(full&&(k==='W'&&b-a>.7||k==='G'))curtains(f,horiz,a,b,c0,c1,k==='G');
     if(k==='W'||k==='V')sol(a,b,0,2.2);else if(k==='G')sol(a,(a+b)/2,0,2.2);
     if(k==='D'){const dh=Math.min(2.08,h),fr=.05;
       for(const p of[a,b-fr])horiz?box('door',p,0,c0-.015,p+fr,dh,c1+.015):box('door',c0-.015,0,p,c1+.015,dh,p+fr);
       if(h>2.1)horiz?box('door',a,2.05,c0-.015,b,2.1,c1+.015):box('door',c0-.015,2.05,a,c1+.015,2.1,b);
-      const l=b-a-.1,p=o[3]?b-.09:a+.05,cc=o[4]>0?c1:c0,e=cc+o[4]*l,mm=o[5]?'dark':'door';
-      horiz?box(mm,p,.01,cc,p+.04,dh-.03,e):box(mm,cc,.01,p,e,dh-.03,p+.04);
-      if(dh>1){const hp=cc+o[4]*(l-.08);horiz?box('steel',p-.04,.98,hp-.05,p+.08,1.01,hp+.05):box('steel',hp-.05,.98,p-.04,hp+.05,1.01,p+.08)}}
+      const l=b-a-.106,p=o[3]?b-.053:a+.053,cc=o[4]>0?c1-.02:c0+.02,q=o[3]?-1:1,an=(x,z)=>Math.atan2(-z,x),c0a=horiz?an(q,0):an(0,q),c1a=horiz?an(0,o[4]):an(o[4],0);let da=c1a-c0a;da=Math.atan2(Math.sin(da),Math.cos(da));
+      dyn(['d',f,horiz,a,c0].join(),{t:'d',f,x:horiz?(a+b)/2:(c0+c1)/2,z:horiz?(c0+c1)/2:(a+b)/2,name:o[5]?'Front door':'Door',n:horiz?[0,o[4]]:[o[4],0]}).parts.push({cut,m:o[5]?'dark':'door',l,h:dh-.04,at:horiz?[p,.01,cc]:[cc,.01,p],a0:c0a,da:da*.98})}
     cur=b}
   put(cur,end,0,h);sol(cur,end,0,h)}
 
@@ -801,12 +804,12 @@ function manFloor(f){Object.assign(man,{f,path:null,stairs:null,rep:null,k:0});c
 function manShow(){if(man.heat)heat(man.f);for(const k in HEAT)HEAT[k].visible=mode==='man'&&man.heat&&+k===man.f&&!man.stairs}
 function manCam(){const y=LV[man.f];if(man.follow){const b=2.9;goTo([man.x-Math.sin(man.yaw)*b,man.y+2.7,man.z-Math.cos(man.yaw)*b],[man.x,man.y+.95,man.z],700)}else if(man.stairs)goTo([man.x+2.2,man.y+6,man.z+3.6],[man.x,man.y+.8,man.z],700);else goTo([man.x+1.2,man.y+8.6,man.z+5.4],[man.x,man.y+.3,man.z],900)}
 function manSpace(x,y){const r=new THREE.Raycaster();r.setFromCamera(new THREE.Vector2(x/cv.clientWidth*2-1,1-y/cv.clientHeight*2),cam);const pt=V(0,0,0);for(const h of man.f?[LV[man.f]]:[0,YARD]){if(!r.ray.intersectPlane(new THREE.Plane(V(0,1,0),-h),pt))continue;if(h===0&&ground(pt.x,pt.z,0)<-.05)continue;return[pt.x,pt.z]}return null}
-{let d=null;cv.addEventListener('pointerdown',e=>{if(mode==='man')d=d?{x:1e9}:{x:e.clientX,y:e.clientY,t:performance.now()}});cv.addEventListener('pointerup',e=>{if(mode==='man'&&d&&Math.hypot(e.clientX-d.x,e.clientY-d.y)<9&&performance.now()-d.t<500){const p=manSpace(e.clientX,e.clientY);if(p)manTo(...p)}d=null});cv.addEventListener('pointercancel',()=>d=null)}
-function manTick(dt){if(!man.ready)return;const ox=man.x,oy=man.y,oz=man.z;const p=man.path;let mv=0;if(p){const v=man.stairs?.75:1.05;let left=v*dt;while(left>0&&man.k<p.length-1){const q=p[man.k+1],dx=q[0]-man.x,dz=q[1]-man.z,l=Math.hypot(dx,dz);if(l<=left){man.x=q[0];man.z=q[1];man.k++;left-=l}else{man.x+=dx/l*left;man.z+=dz/l*left;left=0}}
+{let d=null;cv.addEventListener('pointerdown',e=>{if(mode==='man')d=d?{x:1e9}:{x:e.clientX,y:e.clientY,t:e.timeStamp}});cv.addEventListener('pointerup',e=>{if(mode==='man'&&d&&Math.hypot(e.clientX-d.x,e.clientY-d.y)<9&&e.timeStamp-d.t<500){if(man.away)return;const T=tapAt(e.clientX,e.clientY);man.act=null;if(T)manDo(T);else{const p=manSpace(e.clientX,e.clientY);if(p)manTo(...p)}}d=null});cv.addEventListener('pointercancel',()=>d=null)}
+function manTick(dt){if(!man.ready)return;if(man.away){manBack();return}const ox=man.x,oy=man.y,oz=man.z;const p=man.path;let mv=0;if(p){const v=man.stairs?.75:1.05;let left=v*dt;while(left>0&&man.k<p.length-1){const q=p[man.k+1],dx=q[0]-man.x,dz=q[1]-man.z,l=Math.hypot(dx,dz);if(l<=left){man.x=q[0];man.z=q[1];man.k++;left-=l}else{man.x+=dx/l*left;man.z+=dz/l*left;left=0}}
    const a=p[Math.min(p.length-1,man.k+4)];let w=Math.atan2(a[0]-man.x,a[1]-man.z)-man.yaw;if(Math.hypot(a[0]-man.x,a[1]-man.z)>.04){w=Math.atan2(Math.sin(w),Math.cos(w));man.yaw+=w*Math.min(1,dt*7)}mv=1;
    if(!man.stairs){const h=a,r=across(man.f,man.x,man.z,Math.sin(man.yaw),Math.cos(man.yaw));if(Math.abs(w)<.25&&(!man.worst||r.w<man.worst.w))man.worst={...r,x:man.x,z:man.z}}
    if(man.k>=p.length-1){man.path=null;mv=0;dots.clear();if(man.stairs){const t=man.stairs.to,up2=t===1&&!man.stairs.up;man.stairs=null;man.f=t;man.rep=['Reached the '+FL[t].name.toLowerCase(),t===3?'Through the stair tower door. 1.2 m wide stair, 19 cm steps':t===2||up2?'Upper stair: about 1.2 m wide, 19 cm steps':'Lower stair: about 1.2 m wide, 16 cm steps'];setFloorView(t);manShow();manCam();ui()}
-    else if(man.worst){const c=cls(man.worst.w),nm=[man.worst.a.n,man.worst.b.n].filter(Boolean),wh=roomAt(man.f,man.worst.x,man.worst.z);man.rep=[`${c[1]}: narrowest ${cmt(man.worst.w)}`,(man.off>.3?'As close as he can get. ':'')+(nm.length?`Between ${nm[0]===nm[1]?(nm[0]==='wall'?'two walls or door sides':'two '+nm[0]+'s'):nm.join(' and ')}`:'')+(wh?`, ${wh}`:'')];setLine(pin,man.f,man.worst.x,man.worst.z,man.worst,c[2])}}}
+    else if(man.worst){const c=cls(man.worst.w),nm=[man.worst.a.n,man.worst.b.n].filter(Boolean),wh=roomAt(man.f,man.worst.x,man.worst.z);man.rep=[`${c[1]}: narrowest ${cmt(man.worst.w)}`,(man.off>.3?'As close as he can get. ':'')+(nm.length?`Between ${nm[0]===nm[1]?(nm[0]==='wall'?'two walls or door sides':'two '+nm[0]+'s'):nm.join(' and ')}`:'')+(wh?`, ${wh}`:'')];setLine(pin,man.f,man.worst.x,man.worst.z,man.worst,c[2])}if(man.act){const a=man.act;man.act=null;a()}}}
   if(man.stairs&&s3(man.stairs)){const w=man.y>8.9?3:2;if(w!==flr)setFloorView(w)}const g=ground(man.x,man.z,man.y+.02);if(g>-5)man.y+=(g-man.y)*Math.min(1,dt*(man.stairs?9:12));
   const tw=mv?1:0;man.w=(man.w||0)+(tw-(man.w||0))*Math.min(1,dt*8);aW.setEffectiveWeight(man.w);aI.setEffectiveWeight(1-man.w);aW.timeScale=man.stairs?.75:.86;mix.update(dt);
   MGp.position.set(man.x,man.y,man.z);MGp.rotation.y=man.yaw;ring.position.set(man.x,man.y+.03,man.z);ring.rotation.y=man.yaw;manMeasure(!!mv);
@@ -814,8 +817,39 @@ function manTick(dt){if(!man.ready)return;const ox=man.x,oy=man.y,oz=man.z;const
   if(!man.follow&&!fly&&(man.x!==ox||man.z!==oz||Math.abs(man.y-oy)>1e-5)){const q=V(man.x-ox,man.y-oy,man.z-oz);cam.position.add(q);ctl.target.add(q)}
   if(mv||man.w>.02)R.shadowMap.needsUpdate=true;dirty=2}
 function manEnter(){MGp.visible=ring.visible=true;$('t1').textContent='Bringing the man in…';$('t2').textContent='';loadMan().then(()=>{if(mode==='man')manFloor(flr)}).catch(()=>{$('t1').textContent='The man could not load';$('t2').textContent='Check your connection and try again'})}
-function manLeave(){MGp.visible=ring.visible=ln.visible=pin.visible=false;dots.clear();man.path=null;man.stairs=null;tagA.style.display=tagB.style.display='none';for(const k in HEAT)HEAT[k].visible=false}
-function manUi(add){{const b=add('Is the space okay?',()=>$('space').showModal());b.id='ask'}FL.forEach((f,i)=>add(f.name,()=>{man.follow=false;manFloor(i)},man.f===i&&!man.stairs));add('Behind him',e=>{man.follow=!man.follow;e.target.setAttribute('aria-pressed',man.follow);manCam()},man.follow);if(man.f<3)add(man.f===2?'Climb to terrace':'Climb stairs',()=>climb(true));if(man.f>0)add('Go down',()=>climb(false));add('Space colours',e=>{man.heat=!man.heat;e.target.setAttribute('aria-pressed',man.heat);manShow();dirty=2},man.heat)}
+function manLeave(){MGp.visible=ring.visible=ln.visible=pin.visible=false;dots.clear();man.path=null;man.stairs=null;man.act=null;if(man.away){man.away=false;resetCars()}tagA.style.display=tagB.style.display='none';for(const k in HEAT)HEAT[k].visible=false}
+function manUi(add){{const b=add('Is the space okay?',()=>$('space').showModal());b.id='ask'}FL.forEach((f,i)=>add(f.name,()=>{man.follow=false;manFloor(i)},man.f===i&&!man.stairs));add('Behind him',e=>{man.follow=!man.follow;e.target.setAttribute('aria-pressed',man.follow);manCam()},man.follow);if(man.f<3)add(man.f===2?'Climb to terrace':'Climb stairs',()=>climb(true));if(man.f>0)add('Go down',()=>climb(false));add('Space colours',e=>{man.heat=!man.heat;e.target.setAttribute('aria-pressed',man.heat);manShow();dirty=2},man.heat);dynUi(add)}
+function dynUi(add,cur){const a=shut('dg');add(a?'Open all doors':'Close all doors',()=>setAll('dg',a?1:0));if(cur){const c=shut('c');add(c?'Open curtains':'Close curtains',()=>setAll('c',c?1:0))}}
+{let d=null;cv.addEventListener('pointerdown',e=>d=d&&d.i!==e.pointerId?{x:1e9}:{i:e.pointerId,x:e.clientX,y:e.clientY,t:e.timeStamp});cv.addEventListener('pointerup',e=>{if(d&&['walk','floor','apart'].includes(mode)&&Math.hypot(e.clientX-d.x,e.clientY-d.y)<9&&e.timeStamp-d.t<450){const T=tapAt(e.clientX,e.clientY);if(T&&T.t)flip(T)}d=null});cv.addEventListener('pointercancel',()=>d=null)}
+
+/* ===== DOORS, SLIDING DOORS AND CURTAINS: closed until someone comes or you tap ===== */
+const DL=Object.values(DYN),hitL=[];
+for(const D of DL){D.o=[];for(const q of D.parts){let g=new THREE.Group(),h;g.position.set(...q.at);
+  if(D.t==='d'){h=new THREE.Mesh(new THREE.BoxGeometry(q.l,q.h,.038).translate(q.l/2,q.h/2,0),M[q.m]);g.add(h);if(q.h>1.1)for(const z of[-1,1]){const k=new THREE.Mesh(new RoundedBoxGeometry(.12,.022,.022,2,.008).translate(q.l-.1,1,z*.055),M.steel),r=new THREE.Mesh(new THREE.CylinderGeometry(.011,.011,.05,8).rotateX(Math.PI/2).translate(q.l-.05,1,z*.035),M.steel);g.add(k,r)}}
+  else if(D.t==='g'){h=new THREE.Mesh(new THREE.BoxGeometry(...q.box),M.glass);h.renderOrder=3;g.rotation.y=q.ry;g.add(h);for(const x of[-1,1]){const k=new THREE.Mesh(new THREE.BoxGeometry(.045,q.box[1],.04).translate(x*(q.box[0]/2-.022),0,0),M.frame);g.add(k)}}
+  else{const G=new THREE.PlaneGeometry(1,q.h,40,1),P=G.attributes.position;for(let i=0;i<P.count;i++)P.setZ(i,Math.sin((P.getX(i)+.5)*Math.PI*14)*.032);G.computeVertexNormals();G.translate(q.e?-.5:.5,0,0);h=new THREE.Mesh(G,M.curtain);g.rotation.y=q.ry;g.add(h)}
+  g.traverse(m=>{if(m.isMesh){m.castShadow=D.t!=='g';m.receiveShadow=true}});h.userData.D=D;hitL.push(h);const L_=LEV[D.f];(q.cut?L_.cut:L_.full).add(g);D.o.push([g,q,h])}}
+function setDyn(D){for(const[g,q,h]of D.o){if(D.t==='d')g.rotation.y=q.a0+q.da*D.k;else if(D.t==='g')g.position.set(q.at[0]+q.sl[0]*D.k,q.at[1],q.at[2]+q.sl[1]*D.k);else h.scale.x=q.w1+(q.w-q.w1)*D.k}}
+for(const D of DL){D.base=D.t==='c'?1:0;D.k=D.base;setDyn(D)}
+const shut=t=>DL.filter(D=>t.includes(D.t)).every(D=>!D.base);
+function setAll(t,v){for(const D of DL)if(t.includes(D.t)){D.base=v;D.auto=0}dirty=2;ui()}
+function dynTick(dt){let px,pz,pf=-1,mv=false;if(mode==='walk'){px=me.x;pz=me.z;pf=levelOf(me.y);mv=Math.abs(stick.x)+Math.abs(stick.y)>.08||key.KeyW||key.KeyA||key.KeyS||key.KeyD||key.ArrowUp||key.ArrowDown||tour}else if(mode==='man'&&man.ready&&!man.away){px=man.x;pz=man.z;pf=man.f;mv=!!man.path}
+ let ch=false;for(const D of DL){if(D.t!=='c'){const d=D.f===pf?Math.hypot(D.x-px,D.z-pz):9;if(mv&&d<1.25)D.auto=1;else if(d>1.45)D.auto=0}const to=Math.max(D.base,D.auto);if(Math.abs(D.k-to)>.001){const v=calm?9:D.t==='c'?1.1:1.7;D.k+=Math.sign(to-D.k)*Math.min(Math.abs(to-D.k),dt*v);setDyn(D);ch=true}}
+ if(ch){R.shadowMap.needsUpdate=true;dirty=2}}
+const tapR=new THREE.Raycaster();
+function tapAt(x,y){if(mode==='photo'||mode==='idle')return null;tapR.setFromCamera(new THREE.Vector2(x/cv.clientWidth*2-1,1-y/cv.clientHeight*2),cam);const vis=o=>{for(;o;o=o.parent)if(!o.visible)return false;return true};
+ const L=[];for(const h of hitL)if(vis(h))L.push(h);if(mode==='man')cars.forEach((c,i)=>{if(state[i]==='in'&&man.f===0)c.traverse(o=>{if(o.isMesh){o.userData.car=i;L.push(o)}})});
+ const q=tapR.intersectObjects(L,false)[0];if(!q||mode==='walk'&&q.distance>5)return null;
+ for(const k of['base',mode==='floor'||mode==='man'||mode==='apart'?'cut':'full'])for(const n in LEV){const G=LEV[n][k];if(!G||!vis(G))continue;for(const o of G.children){if(!o.isMesh||o.userData.D||[M.glass,M.rail].includes(o.material)||o.geometry.attributes.position.count<9)continue;const w=tapR.intersectObject(o,false)[0];if(w&&w.distance<q.distance-.12)return null}}
+ return q.object.userData.D||{car:q.object.userData.car}}
+function flip(D){const open=Math.max(D.base,D.auto)>0;D.base=open?0:1;D.auto=0;dirty=2;return open}
+const say=(a,b)=>{$('t1').textContent=a;$('t2').textContent=b};
+/* in Person mode he walks over and does it himself */
+function manDo(D){if(D.car!=null){manDrive(D.car);return}const s=D.t==='c'?.45:.62,pts=D.n?[[D.x-D.n[0]*s,D.z-D.n[1]*s],[D.x+D.n[0]*s,D.z+D.n[1]*s]]:[[D.x,D.z]];pts.sort((a,b)=>Math.hypot(a[0]-man.x,a[1]-man.z)-Math.hypot(b[0]-man.x,b[1]-man.z));
+ const act=()=>{man.yaw=Math.atan2(D.x-man.x,D.z-man.z);const was=flip(D);man.rep=[D.name+(was?' closed':' open'),'Tap it again to change it'];manMeasure(false)};
+ if(Math.hypot(man.x-pts[0][0],man.z-pts[0][1])<.45){act();return}manTo(...pts[0]);if(man.path)man.act=act;else act()}
+function manDrive(i){if(job||queue.length)return;const x=BAY[i]+1.12,z=BZ-.3;const act=()=>{man.away=true;MGp.visible=ring.visible=ln.visible=pin.visible=false;dots.clear();man.rep=[CN[i],'He drives out and comes back'];goTo(...PP.Above);queue.push([i,'out'],[i,'in']);next()};manTo(x,z);if(man.path)man.act=act;else say('He cannot reach that car door','The gap beside it is too narrow')}
+function manBack(){if(!man.away||job||queue.length)return;man.away=false;MGp.visible=ring.visible=true;manMeasure(false);man.rep=['Parked again','He is back beside the car'];manMeasure(false);manCam();dirty=2}
 
 /* ===== LABELS ===== */
 const lab=$('labels');let labOn=true,labs=[];
@@ -835,8 +869,8 @@ await breathe();
 function ui(){SHELL.tabs(mode==='apart'?'floor':mode);
  const c=$('chips');c.innerHTML='';const add=(t,fn,on,id)=>{const b=document.createElement('button');b.textContent=t;if(id)b.id=id;if(on!=null)b.setAttribute('aria-pressed',on);b.onclick=fn;c.append(b);return b};
  if(mode==='out'){add('Photo look',()=>SHELL.flat());for(const k in PRE)add(k,()=>{ctl.autoRotate=false;$('spin').setAttribute('aria-pressed','false');goTo(...PRE[k])});$('t1').textContent='Anayara apartments';$('t2').textContent='3D model. Drag to rotate'}
- if(mode==='floor'||mode==='apart'){FL.forEach((f,i)=>add(f.name,()=>setMode('floor',i),mode==='floor'&&flr===i));add('All floors apart',()=>setMode('apart'),mode==='apart');add('Room names',()=>{labOn=!labOn;dirty=2;ui()},labOn);$('t1').textContent=mode==='apart'?'All floors':FL[flr].name;$('t2').textContent=mode==='apart'?'Tap a room name to walk inside':AREAS[flr]}
- if(mode==='walk'){add('Play tour',()=>tour?stopTour():startTour(),null,'tour');add('Gate',()=>{stopTour();walkTo(9.4,19,YARD,0)});add('Stairs',()=>{stopTour();walkTo(gxw(540),FL[0].Z(1700),YARD,Math.PI/2)});ROOMS.forEach((R0,f)=>{const s=document.createElement('span');s.textContent=FL[f].name;c.append(s);R0.forEach((r,i)=>add(r[1]==='Outside'?r[0]:`${r[0]}, ${r[1]}`,()=>{stopTour();room(f,i)}))})}
+ if(mode==='floor'||mode==='apart'){FL.forEach((f,i)=>add(f.name,()=>setMode('floor',i),mode==='floor'&&flr===i));add('All floors apart',()=>setMode('apart'),mode==='apart');add('Room names',()=>{labOn=!labOn;dirty=2;ui()},labOn);dynUi(add);$('t1').textContent=mode==='apart'?'All floors':FL[flr].name;$('t2').textContent=mode==='apart'?'Tap a room name to walk inside':AREAS[flr]}
+ if(mode==='walk'){add('Play tour',()=>tour?stopTour():startTour(),null,'tour');add('Gate',()=>{stopTour();walkTo(9.4,19,YARD,0)});add('Stairs',()=>{stopTour();walkTo(gxw(540),FL[0].Z(1700),YARD,Math.PI/2)});dynUi(add,1);ROOMS.forEach((R0,f)=>{const s=document.createElement('span');s.textContent=FL[f].name;c.append(s);R0.forEach((r,i)=>add(r[1]==='Outside'?r[0]:`${r[0]}, ${r[1]}`,()=>{stopTour();room(f,i)}))})}
  if(mode==='man')manUi(add);
  if(mode==='park'){add('Play all: out and in',()=>{if(job||queue.length){resetCars();return}const o=[2,1,0].filter(i=>state[i]==='in').map(i=>[i,'out']);queue.push(...o,[0,'in'],[1,'in'],[2,'in']);next();parkUi()},null,'demo');add('Reverse in, front out',()=>setStyle(0),style===0);add('Front in, turn, front out',()=>setStyle(1),style===1);add('All out',()=>go([2,1,0].filter(i=>state[i]==='in').map(i=>[i,'out'])),null,'allo');add('All in',()=>go([0,1,2].filter(i=>state[i]==='away').map(i=>[i,'in'])),null,'alli');for(let i=0;i<3;i++)add(CN[i],()=>go([[i,state[i]==='in'?'out':'in']]),null,'car'+i);add('Speed '+speed+'×',e=>{speed=speed===1?2:speed===2?4:1;e.target.textContent='Speed '+speed+'×'});add('View from above',()=>goTo(...PP.Above));add('View from street',()=>goTo(...PP.Street));add('Show full building',e=>{showB=!showB;show();e.target.setAttribute('aria-pressed',showB);if(showB)goTo(...PP.Street)},showB);parkUi();head(1)}
  document.body.dataset.mode=mode;c.scrollLeft=0;mkLabels();if(mode==='walk'){place='';where()}dirty=2}
@@ -858,7 +892,7 @@ function frame(now,dt){
  if(mode==='idle')return;
  if(fly){const k=Math.min(1,(now-fly.s)/fly.ms),e=k<.5?4*k*k*k:1-Math.pow(-2*k+2,3)/2;ctl.target.lerpVectors(fly.t0,fly.t1,e);cam.position.lerpVectors(fly.p0,fly.p1,e);cam.lookAt(ctl.target);dirty=2;if(k>=1)fly=null}
  if(Math.abs(lift-liftTo)>.001){lift=calm?liftTo:lift+(liftTo-lift)*Math.min(1,dt*3.5);if(Math.abs(lift-liftTo)<.004)lift=liftTo;liftNow();R.shadowMap.needsUpdate=true;dirty=2}
- drive(dt);
+ drive(dt);dynTick(dt);
  if(mode==='walk'){let f=(key.KeyW||key.ArrowUp?1:0)-(key.KeyS||key.ArrowDown?1:0)-stick.y,s=(key.KeyD?1:0)-(key.KeyA?1:0)+stick.x,t=(key.ArrowLeft?1:0)-(key.ArrowRight?1:0);if(t){me.yaw+=t*dt*1.8;look();drawMap()}
   if(Math.abs(f)+Math.abs(s)>.08){const l=Math.max(1,Math.hypot(f,s)),v=dt*(me.y<-.2?2.6:1.9)/l,sn=Math.sin(me.yaw),cs=Math.cos(me.yaw);step((-sn*f+cs*s)*v,(-cs*f-sn*s)*v);dirty=2}
   const ty=me.y+1.58;if(Math.abs(me.eye-ty)>.002){me.eye+=(ty-me.eye)*Math.min(1,dt*9);dirty=2}
@@ -868,7 +902,7 @@ function frame(now,dt){
  if(dirty>0){dirty--;if(mode==='photo'){if(isPano()){pCam.aspect=innerWidth/innerHeight;pCam.rotation.set(pv.pit,pv.yaw,0,'YXZ');pCam.updateProjectionMatrix();R.render(pScene,pCam)}}else{fixNear();R.render(scene,cam);placeLabels();if(mode==='man'){if($('space').open)tagA.style.display=tagB.style.display='none'}if(mode==='man'&&!$('space').open){putTag(tagA,ln,man.cur?cmt(man.cur.w):'',man.cur?cls(man.cur.w)[2]:'');putTag(tagB,pin,man.worst?'Narrowest '+cmt(man.worst.w):'',man.worst?cls(man.worst.w)[2]:'')}}}}
 function loop(now){const dt=Math.min(.05,(now-last)/1000);if(dirty&&now-last>30&&now-last<400){if(++slow>10&&PR>.85){PR=Math.max(.85,PR-.2);R.setPixelRatio(PR);size();slow=0}}else slow=Math.max(0,slow-1);last=now;frame(now,dt);if(!window.__stop)requestAnimationFrame(loop)}
 size();ready3=true;setTime(hour);mode='idle';onTex=()=>{dirty=2};
-window.__v={fixNear:t=>fixNear(V(...t)),man,manTo,manFloor,climb,manTick,obstacles,ray,across,narrow,grid,heat,loadMan,roomAt,FL,LVV:LV,ROOMS,LEV,M,HANG,WL,setGate,gI,THREE,trees:null,frame,setMode,room,setTime,goTo,PRE,PP,me,cam,ctl,step,walkTo,ground,SOL,cars,R,scene,PT,state,setStyle,pv,get job(){return job},walkable:hit,drive,go,tick:()=>{dirty=2}};
+window.__v={DL,flip,setAll,manDo,manDrive,dynTick,tapAt,fixNear:t=>fixNear(V(...t)),man,manTo,manFloor,climb,manTick,obstacles,ray,across,narrow,grid,heat,loadMan,roomAt,FL,LVV:LV,ROOMS,LEV,M,HANG,WL,setGate,gI,THREE,trees:null,frame,setMode,room,setTime,goTo,PRE,PP,me,cam,ctl,step,walkTo,ground,SOL,cars,R,scene,PT,state,setStyle,pv,get job(){return job},walkable:hit,drive,go,tick:()=>{dirty=2}};
 for(let i=0;i<3;i++)place3(i,true);
 requestAnimationFrame(t=>{last=t;loop(t)});
 window.APP={open(m){setMode(m)},pano,sleep(){if(mode==='idle')return;stopTour();if(mode==='man')manLeave();mode='idle';labs=[];lab.innerHTML=''}};
