@@ -99,7 +99,7 @@ const R3=[
  ['Kitchen','Unit 3','210 × 201',842,1470,'tile',[746,1376,940,1561],775,1395,915,1530],
  ['Bedroom 1','Unit 3','303 × 237',640,1440,'wood',[450,1342,730,1561],700,1375,480,1530],
  ['Bedroom 2','Unit 3','399 × 248',1050,1490,'wood',[955,1385,1326,1615],975,1405,1260,1560],
- ['Balcony','Unit 3','60 cm wide',1140,1652,'deck',[948,1630,1332,1680],1310,1652,960,1665],
+ ['Open terrace','Unit 3','240 cm deep',1140,1700,'deck',[948,1630,1332,1845],1150,1690,960,1700],
  ['Toilet','Unit 3','120 × 120',508,1290,'wet',[450,1221,561,1332],545,1322,470,1235],
  ['Toilet (attached)','Unit 3','180 × 135',1240,1330,'wet',[1158,1249,1326,1375],1172,1360,1300,1262]];
 const R2=[
@@ -178,6 +178,7 @@ const phy=(o)=>new THREE.MeshPhysicalMaterial(o);
 const M={
  white:std({color:'#f3efe7',map:T.stucco,bumpMap:T.plaster,bumpScale:.6}),
  char:std({color:'#3d4144',bumpMap:T.plaster,bumpScale:.6,roughness:.8}),
+ terra:std({color:'#a4532f',roughness:.85}), lcush:std({color:'#e6ded0',map:T.fabric,roughness:1}),
  taupe:std({color:'#a79c8e',map:T.stucco,bumpMap:T.plaster,bumpScale:.8}), clay:std({color:'#a35f42',map:T.stucco,bumpMap:T.plaster,bumpScale:.6}),
  sand:std({color:'#cfc5b5',map:T.stucco,bumpMap:T.plaster,bumpScale:.6}),
  clad:std({map:T.clad,bumpMap:T.clad,bumpScale:1,roughness:.6}),
@@ -366,6 +367,10 @@ function railing(ax,az,bx,bz,y,abs){const l=Math.hypot(bx-ax,bz-az),n=Math.max(1
   solid(Math.min(ax,bx)-.03,Math.min(az,bz)-.03,Math.max(ax,bx)+.03,Math.max(az,bz)+.03,abs+y,abs+y+1.1)}
 function slopeRail(x,z0,y0,z1,y1,n){for(let i=0;i<=n;i++){const t=i/n;const z=z0+(z1-z0)*t,y=y0+(y1-y0)*t;box('frame',x-.015,y-.05,z-.015,x+.015,y+.92,z+.015)}bar('frame',[x,y0+.93,z0],[x,y1+.93,z1],.026,10);
   quad('rail',[x,y0+.05,z0],[x,y1+.05,z1],[x,y1+.86,z1],[x,y0+.86,z0],[1,0,0])}
+function lounge(x1,z0,z1,by){const K='cush',l=(z1-z0)/2;box('oakF',x1-.8,.1,z0,x1,.2,z1);box('oakF',x1-2,.1,z1-.8,x1-.8,.2,z1);
+  for(let a=0;a<2;a++){rbox('lcush',x1-.47,.2,z0+l*(a+.5),.62,.22,l-.02,.05);rbox('lcush',x1-.1,.36,z0+l*(a+.5),.17,.38,l-.04,.05)}rbox('lcush',x1-1.39,.2,z1-.47,1.18,.22,.62,.05);rbox('lcush',x1-1.39,.36,z1-.1,1.18,.38,.17,.05);
+  rbox(K,x1-.33,.44,z0+.44,.18,.3,.37,.06);box('oakF',x1-1.75,.27,z0+.12,x1-1.05,.33,z0+.82);for(const a of[-1.72,-1.12])for(const b of[.15,.75])box('frame',x1+a,0,z0+b,x1+a+.04,.27,z0+b+.04);
+  solid(x1-.8,z0,x1,z1,by,by+.7);solid(x1-2,z1-.8,x1-.8,z1,by,by+.7);solid(x1-1.75,z0+.12,x1-1.05,z0+.82,by,by+.4)}
 function tread(pts,y,base,h=.2){poly('step',pts,y,h,'white');surf(pts,base+y)}
 
 /* rounded outlines: corner radius per point; band = constant-width strip along a rounded line */
@@ -378,11 +383,11 @@ function build(){
   L='full';for(const w of WALLS[f])wall(f,w,WH,false);L='cut';for(const w of WALLS[f])wall(f,w,1.2,true);
   L='base';{const n=SOL.length;for(const i of ITEMS[f])item(f,i);for(let q=n;q<SOL.length;q++)SOL[q].it=1}
   for(const r of ROOMS[f]){const q=r[6];if(!q)continue;const a=[X(q[0]),Z(q[1]),X(q[2]),Z(q[3])];if(f===0&&r[5]==='deck'){box('deck',a[0],YARD,a[1],a[2],-.02,a[3]);surf(rect(...a),-.02);continue}
-    poly(r[5]==='tile'?'tile':r[5],rect(a[0],a[1],a[2],a[3]),.006)}
+    poly(r[0]==='Open terrace'?'tile':r[5],rect(a[0],a[1],a[2],a[3]),.006)}
   // ceiling lights
   L='full';for(const r of ROOMS[f]){if(r[5]==='deck')continue;const q=r[6],lx=X(q[2])-X(q[0]),lz=Z(q[3])-Z(q[1]);const a=lx>2.5?[.25,.75]:[.5],b=lz>2.2?[.25,.75]:[.5];for(const u of a)for(const v of b){const px=q[0]+(q[2]-q[0])*u,py=q[1]+(q[3]-q[1])*v;if(f===1&&px<560&&py<720)continue;cyl('lamp',X(px),(f===2?2.82:WH-.015),Z(py),.055,.014)}}}
  const G=FL[0],U=FL[1],gx=G.X,gz=G.Z,ux=U.X,uz=U.Z;
- const RIGHT=10.5,OV=.6;
+ const RIGHT=10.5,OV=.6,GZ0=3.64,GZ1=4.46;
  /* ground floor slab, plinth, steps */
  F=0;L='base';
  const gf=[[0,0],[RIGHT,0],[RIGHT,gz(1290)],[gx(430),gz(1290)],[gx(430),gz(998)],[0,gz(998)]];
@@ -390,7 +395,7 @@ function build(){
  box('step',gx(431),YARD,gz(1290),gx(557),-.15,gz(1318));surf(rect(gx(431),gz(1290),gx(557),gz(1318)),-.15);
  box('step',gx(712),YARD,-.32,gx(806),-.15,0);surf(rect(gx(712),-.32,gx(806),0),-.15);
  /* first floor slab: rooms, stair corridor, balconies */
- const fr=uz(1630),fl=uz(1576),bz=uz(1685),bx=ux(940),sx0=ux(324),sx1=ux(436),sx2=ux(548),cz=uz(1223);
+ const fr=uz(1630),fl=uz(1576),bz=uz(1630)+2.4,bx=ux(940),sx0=ux(324),sx1=ux(436),sx2=ux(548),cz=uz(1223);
  const slabTop=(m,p,h=.13)=>{poly('tile',p,0,h,m)};
  F=1;L='base';
  const s1=[[sx0,0],[RIGHT,0],[RIGHT,bz],[bx,bz],[bx,fl],[sx1,fl],[sx1,cz],[sx0,cz]];
@@ -411,14 +416,10 @@ function build(){
    box('white',RIGHT-.08,-.13,uz(957),RIGHT+.0,.06,uz(1235));
    for(const px of[985,1295]){cyl('pot',ux(px),0,bz-.2,.11,.24,.14);foliage('plant',ux(px),.42,bz-.2,.13,12,.3)}}
  /* white frame around the front balconies, louvres, planters and lights (finishes only) */
- for(const f of[1,2]){F=f;for(const[l,h]of[['full',2.87],['cut',1.2]]){L=l;box('white',bx-.16,-.13,fl,bx,h,bz+.14);box('white',RIGHT,-.13,fr-.7,RIGHT+.16,h,bz+.14)}
-  L='base';box('white',bx-.16,-.17,bz,RIGHT+.16,.06,bz+.14);
+ for(const f of[1,2]){F=f;for(const[l,h]of[['full',2.87],['cut',1.2]]){L=l;box('white',bx-.16,-.13,fl,bx,h,fr);box('white',RIGHT,-.13,fr-.7,RIGHT+.16,h,fr)}
+  L='base';box('pearl',bx-.16,-.34,bz,RIGHT+.16,.09,bz+.1);box('pearl',bx-.16,-.34,fr,bx,.09,bz);box('pearl',RIGHT,-.34,fr,RIGHT+.16,.09,bz);box('lamp',bx-.1,-.352,bz+.04,RIGHT+.1,-.341,bz+.07);
+  lounge(RIGHT-.06,fr+.42,bz-.22,LV[f]);
   L='full';
-  // rounded balcony frame, one opening per floor
-  {const r=f===1?[.18,1.05,.18,1.05]:[1.05,.18,1.05,.18];
-   const o=new THREE.Shape(shp([[bx-.165,-.175],[RIGHT+.165,-.175],[RIGHT+.165,2.826],[bx-.165,2.826]],0));
-   o.holes.push(new THREE.Path(shp([[bx+.1,.07],[RIGHT-.1,.07],[RIGHT-.1,2.7],[bx+.1,2.7]],r).reverse()));
-   geo('pearl',new THREE.ExtrudeGeometry(o,{depth:.07,bevelEnabled:false}),mat4(0,0,bz+.135))}
   // white ribbon with a light line; each floor carries its own part
   {const a=ux(436)+.17,b=bx-.29,mid=(a+b)/2,P=f===1?[[ux(436)+.02,.36],[b,.36],[b,2.95],[mid,2.95]]:[[mid,-.05],[a,-.05],[a,2.6],[bx+.02,2.6]];
    geo('pearl',new THREE.ExtrudeGeometry(new THREE.Shape(band(P,.74,.3)),{depth:.48,bevelEnabled:false}),mat4(0,0,fl+.02));
@@ -430,22 +431,27 @@ function build(){
   // up-down wall lights
   for(const[x,z]of[[bx+.62,fr]]){box('frame',x-.045,1.75,z,x+.045,1.98,z+.09);box('lamp',x-.03,1.74,z+.02,x+.03,1.75,z+.08);box('lamp',x-.03,1.98,z+.02,x+.03,1.99,z+.08);WL.push([x,LV[f]+1.86,z+.07])}
   L='base'}
- // first floor: 0.6 m sunshade shown dashed on the plan, with timber soffit
- F=2;L='base';box(k=>k==='b'?'clad':'white',ux(436),-.13,fl,bx-.16,-.005,fl+.6);
  F=0;L='full';for(const x of[2.12,5.35,8.95]){const z=gz(1290);box('frame',x-.045,1.75,z,x+.045,1.98,z+.09);box('lamp',x-.03,1.74,z+.02,x+.03,1.75,z+.08);box('lamp',x-.03,1.98,z+.02,x+.03,1.99,z+.08);WL.push([x,1.86,z+.07])}
  /* roof: 0.6 m overhang, parapet, tank (group 3) */
  F=3;L='base';
  /* one hip roof over building and stairs: slab to the eave, 30 degree tiles up to the terrace guard wall, 8.5 x 10.6 m open terrace inside */
- const E0=-.75,E1=11.25,Q0=-.75,Q1=13.35,RUN=1.75,i0=E0+RUN,i1=E1-RUN,j0=Q0+RUN,j1=Q1-RUN;
+ const E0=-1,E1=11.25,Q0=-1.42,Q1=13.35,RUN=1.75,i0=1,i1=E1-RUN,j0=1,j1=Q1-RUN,XA=bx-.62,XV=XA+RUN,QF=bz+.36,WM=(XA+E1)/2,WZ=QF-(E1-XA)/2,RN=[j0-Q0,RUN,RUN,i0-E0];
  const TX0=sx0-.1,TX1=sx2+.12,TZ0=-.12,TZ1=3.74;
  for(const[a,c,p,d]of[[TX1,Q0+.02,E1-.02,Q1-.02],[E0+.02,TZ1,TX1,Q1-.02],[E0+.02,Q0+.02,TX1,TZ0],[E0+.02,TZ0,TX0,TZ1]]){box('white',a,-.155,c,p,.04,d);quad('clad',[a,-.16,c],[p,-.16,c],[p,-.16,d],[a,-.16,d],[0,-1,0])}
  for(const q of FOOT[2])quad('ceil',[U.X(q[0]),-.1655,U.Z(q[1])],[U.X(q[2]),-.1655,U.Z(q[1])],[U.X(q[2]),-.1655,U.Z(q[3])],[U.X(q[0]),-.1655,U.Z(q[3])],[0,-1,0]);
- {const O=[[E0,Q0],[E1,Q0],[E1,Q1],[E0,Q1]],I=[[i0,j0],[i1,j0],[i1,j1],[i0,j1]],ya=.07,yb=1.07,s=Math.hypot(RUN,1),up=q=>ya+Math.min(q[0]-E0,E1-q[0],q[1]-Q0,Q1-q[1])/RUN;
-  [[0,-1],[1,0],[0,1],[-1,0]].forEach((d,i)=>{const j=(i+1)%4,a=O[i],c=O[j],e=I[j],g=I[i],u=d[0]?1:0,l=Math.hypot(1,RUN),N=[d[0]/l,RUN/l,d[1]/l];
-   const P=i===0?[[c,[TX1,Q0],[TX1,j0],e],[[TX1,Q0],a,[TZ0,TZ0],[TX1,TZ0]]]:i===3?[[[E0,TZ1],a,g,[i0,TZ1]],[c,[E0,TZ1],[TX0,TZ1],[TX0,TX0]],[[TX0,TX0],[TX0,TZ0],[TZ0,TZ0],[TZ0,TZ0]]]:[[c,a,g,e]];
+ {const O=[[E0,Q0],[E1,Q0],[E1,Q1],[E0,Q1]],I=[[i0,j0],[i1,j0],[i1,j1],[i0,j1]],ya=.07,yb=1.07,up=q=>ya+Math.min((q[0]-E0)/RN[3],(E1-q[0])/RUN,(q[1]-Q0)/RN[0],(Q1-q[1])/RUN);
+  const hz=x=>j0+(x-i0)*RN[0]/RN[3],HX=i0+(TZ0-j0)*RN[3]/RN[0];
+  [[0,-1],[1,0],[0,1],[-1,0]].forEach((d,i)=>{const j=(i+1)%4,a=O[i],c=O[j],e=I[j],g=I[i],u=d[0]?1:0,rn=RN[i],s=Math.hypot(rn,1),l=s,N=[d[0]/l,rn/l,d[1]/l];
+   const P=i===0?[[c,[TX1,Q0],[TX1,j0],e],[[TX1,Q0],a,[HX,TZ0],[TX1,TZ0]]]:i===3?[[[E0,TZ1],a,g,[i0,TZ1]],[c,[E0,TZ1],[TX0,TZ1],[TX0,hz(TX0)]],[[TX0,hz(TX0)],[TX0,TZ0],[HX,TZ0],[HX,TZ0]]]:i===1?[[[E1,j1],a,g,e]]:[[c,[XA,Q1],[XV,j1],e]];
    for(const p of P)quad('rtile',...p.map(q=>[q[0],up(q),q[1]]),N,p.map(q=>[q[u],(up(q)-ya)*s]));
-   box('edge',Math.min(a[0],c[0])-.05,-.17,Math.min(a[1],c[1])-.05,Math.max(a[0],c[0])+.05,.09,Math.max(a[1],c[1])+.05);
-   const h=i?g:[-.3,-.3];bar('edge',[a[0],ya+.02,a[1]],[h[0],up(h)+.02,h[1]],.07)})}
+   if(i!==2){const h=i?g:[-.05,hz(-.05)];bar('edge',[a[0],ya+.02,a[1]],[h[0],up(h)+.02,h[1]],.07)}});
+  // the roof runs on over the open terrace with its own hip
+  const w=q=>ya+Math.min((q[0]-XA)/RUN,(E1-q[0])/RUN,(QF-q[1])/RUN),sl=Math.hypot(RUN,1),T=(p,n,u)=>quad('rtile',...p.map(q=>[q[0],w(q),q[1]]),n,p.map(q=>[q[u],(w(q)-ya)*sl])),nx=1/sl,ny=RUN/sl;
+  T([[XA,Q1],[XA,QF],[WM,WZ],[WM,WZ]],[-nx,ny,0],1);T([[XA,Q1],[WM,WZ],[WM,j1],[XV,j1]],[-nx,ny,0],1);T([[E1,QF],[E1,j1],[WM,j1],[WM,WZ]],[nx,ny,0],1);T([[XA,QF],[E1,QF],[WM,WZ],[WM,WZ]],[0,ny,nx],0);
+  quad('white',[XV,yb,j1],[WM,w([WM,j1]),j1],[i1,yb,j1],[i1,yb,j1],[0,0,-1]);
+  box('white',XA+.02,-.155,Q1-.02,E1-.02,.04,QF-.02);quad('clad',[XA+.02,-.16,Q1-.02],[E1-.02,-.16,Q1-.02],[E1-.02,-.16,QF-.02],[XA+.02,-.16,QF-.02],[0,-1,0]);
+  const e=.05;for(const[x0,z0,x1,z1]of[[E0-e,Q0-e,E1+e,Q0+e],[E0-e,Q0+e,E0+e,Q1-e],[E0-e,Q1-e,XA-e,Q1+e],[E1-e,Q0+e,E1+e,QF-e],[XA-e,Q1-e,XA+e,QF-e],[XA-e,QF-e,E1+e,QF+e]])box('edge',x0,-.17,z0,x1,.09,z1);
+  const pk=[WM,ya+.02+(E1-XA)/2/RUN,WZ];bar('edge',[XA,ya+.02,QF],pk,.07);bar('edge',[E1,ya+.02,QF],pk,.07);bar('edge',pk,[WM,pk[1],j1],.07)}
  for(const[a,c,p,d]of[[TX1,j0,i1,j0+.15],[i0,j1-.15,i1,j1],[i0,TZ1,i0+.15,j1],[i1-.15,j0,i1,j1]]){box('white',a,.04,c,p,1.09,d);box('edge',a-.0,1.09,c-.05,p+.05,1.15,d+.05);solid(a,c,p,d,9,10.1)}
  surf([[TX1,j0],[i1,j0],[i1,j1],[i0,j1],[i0,TZ1],[TX1,TZ1]],9.04);
  /* stair tower: landing, open door to the terrace, tank on its roof, ladder, guard rail */
@@ -461,11 +467,12 @@ function build(){
   const lx=TX1+.2;for(const z of[1.32,1.77]){bar('steel',[lx,.06,z],[lx,ys+.95,z],.022);bar('steel',[lx,ys+.95,z],[lx-.42,ys+.95,z],.022);bar('steel',[lx-.42,ys+.95,z],[lx-.42,ys,z],.022)}for(let y=.32;y<ys;y+=.28)bar('steel',[lx,y,1.32],[lx,y,1.77],.015);
   const a=TX0-.04,b=TX1+.04,c=TZ0-.04,d=TZ1+.04;for(const[p,q]of[[[a,c],[b,c]],[[a,c],[a,d]],[[a,d],[b,d]],[[b,c],[b,1.3]],[[b,1.79],[b,d]]]){const n=Math.max(1,Math.round(Math.hypot(q[0]-p[0],q[1]-p[1])/1.2));for(let k=0;k<=n;k++){const x=p[0]+(q[0]-p[0])*k/n,z=p[1]+(q[1]-p[1])*k/n;box('frame',x-.018,ys,z-.018,x+.018,ys+.95,z+.018)}for(const y of[.5,.95])bar('frame',[p[0],ys+y,p[1]],[q[0],ys+y,q[1]],y>.9?.022:.012)}}
  for(const x of[RIGHT-.25,ux(436)+.35])box('white',x-.045,YARD-9,-.115,x+.045,-.16,-.025);
- F=2;L='full';geo('sign',new THREE.PlaneGeometry(1.75,.219),mat4((bx+RIGHT)/2,-.03,bz+.212));F=3;L='base';
+ F=2;L='full';geo('sign',new THREE.PlaneGeometry(1.75,.219),mat4((bx+RIGHT)/2,-.13,bz+.108));F=3;L='base';
  for(let i=0;i<4;i++){const x=4.4+i*1.1,z=2.75;MX=mat4(x,.75,z,-.2);box('frame',-.5,0,-.85,.5,.03,.85);box('black',-.48,.03,-.83,.48,.035,.83);MX=null;for(const s of[-.7,.7])bar('steel',[x,.04,z+s],[x,.75+s*.2,z+s],.02)}
  /* parking columns and beam: assumed, none on the drawings */
  for(const[x,z]of[[1.6,fl+.32],[4.7,fl+.32],[7,bz-.05],[9.7,bz-.05],[RIGHT+.35,2],[RIGHT+.35,6],[RIGHT+.35,10]])cyl('lamp',x,-.178,z,.045,.012);
- F=0;L='base';for(const[x,z]of[[sx1+.13,fl-.2],[gx(868),fl-.2],[gx(1108),uz(1622)-.2],[RIGHT+.14,uz(1622)-.2]]){box('taupe',x-.12,YARD,z-.2,x+.12,2.87,z+.2);solid(x-.12,z-.2,x+.12,z+.2,-1,3)}
+ F=0;L='base';for(const[x,z]of[[sx1+.18,11.4],[RIGHT-.04,11.4]]){box('white',x-.17,YARD,z-.24,x+.17,2.16,z+.2);solid(x-.17,z-.24,x+.17,z+.2,-1,3)}
+ L='full';box('white',sx1+.01,2.13,11.22,RIGHT+.13,2.845,11.58);for(const x of[sx1+.18,3.55,6.25,8.4,RIGHT-.04]){box('white',x-.11,2.4,gz(1290),x+.11,2.845,11.22);if(x>6)box('white',x-.11,2.56,11.58,x+.11,2.845,bz-.14)}L='base';
  /* stair 1: yard to first floor, 21 risers as drawn */
  {const r=3.3/21,H=i=>YARD+r*i,a=gx(319),b=gx(431),z0=gz(1645),z1=gz(1757);let n=1;
   for(const[p,q]of[[482,507],[456,482],[431,456]]){tread(rect(gx(p),z0,gx(q),z1),H(n),0,H(n)-YARD);n++}
@@ -477,7 +484,7 @@ function build(){
   solid(a-.04,zt,a+.03,z1,-1,4.2);solid(b-.03,zt,b+.04,z0-.3,-1,4.2);solid(a,z0-d*7,b,z0-d*2,-1,.4,'u');
   box('white',a+.1,YARD,z1-.35,a+.3,H(5)-.1,z1-.1);box('white',b-.35,YARD,z0-.15,b-.1,H(6)-.2,z0+.05)}
  /* first floor stair hall and stair 2: 16 risers as drawn */
- F=1;const s=1.05;railing(sx0+.03,uz(822),sx0+.03,cz-.03,0,3);{const g1=gz(1264);railing(sx0+.03,cz-.03,sx0+.06,cz-.03,0,3)}
+ F=1;const s=1.05;railing(sx0+.03,uz(822),sx0+.03,GZ0,0,3);railing(sx0+.03,GZ1,sx0+.03,cz-.03,0,3);{const g1=gz(1264);railing(sx0+.03,cz-.03,sx0+.06,cz-.03,0,3)}
  {const r=3/16,z8=uz(822),z0=uz(620),d=(z8-z0)/8;let n=1;for(let i=0;i<8;i++)tread(rect(sx0,z8-d*(i+1),sx1,z8-d*i),r*n++,3,Math.min(r*(i+1),.32));
   const c=[sx1,z0],top=uz(494);tread([[sx0,z0],[sx0,top],c],r*n++,3);tread([[sx0,top],[sx1,top],c],r*n++,3);tread([[sx1,top],[sx2,top],c],r*n++,3,.15);tread([[sx2,top],[sx2,z0],c],r*n++,3,.15);
   for(let i=0;i<3;i++)tread(rect(sx1,z0+d*i,sx2,z0+d*(i+1)),r*n++,3,.2);
@@ -490,10 +497,16 @@ function build(){
   slopeRail(sx0+.03,z8,r,z0,r*8,5);slopeRail(sx1+.03,z8,r,z0,r*8,5);slopeRail(sx1+.03,z0+.02,r*12,uz(696),r*15,3);
   solid(sx1-.03,z0,sx1+.03,z8,6,10.1);solid(sx0,0,sx0+.05,z8,6,10.1);solid(sx1,0,sx2,.05,6,10)}
  /* second floor stair hall */
- F=2;railing(sx0+.03,uz(822),sx0+.03,cz-.03,0,6);railing(sx0+.03,cz-.03,sx1,cz-.03,0,6);
+ F=2;railing(sx0+.03,uz(822),sx0+.03,GZ0,0,6);railing(sx0+.03,GZ1,sx0+.03,cz-.03,0,6);railing(sx0+.03,cz-.03,sx1,cz-.03,0,6);
  F=1;railing(sx0+.03,cz-.03,sx0+.05,cz-.03,0,3);
  /* timber fins screening the stairwell */
- for(const f of[1,2]){F=f;L='full';for(let z=.05;z<uz(822);z+=.2)box('clad',sx0-.1,-.13,z,sx0-.02,2.87,z+.05);for(let x=sx0;x<(f===2?sx2:sx1);x+=.2)box('clad',x,-.13,-.1,x+.05,2.87,-.02);L='cut';for(let z=.05;z<uz(822);z+=.2)box('clad',sx0-.1,-.13,z,sx0-.02,1.2,z+.05);L='base'}
+ for(const f of[1,2]){F=f;const Y0=LV[f],Z0=-1.36,Z1=4.66,lo=f===1?-1.73:-.13;
+  for(const[l,h]of[['full',f===1?2.87:2.83],['cut',1.2]]){L=l;for(let z=Z0;z<Z1;z+=.15)box('clad',-1.09,lo,z,-1.01,h,z+.045);for(const y of[lo-.06,-.14,h-.09])if(y<h)box('clad',-1.08,y,Z0-.02,-1.02,y+.07,Z1);for(let x=sx0;x<(f===2?sx2:sx1);x+=.2)box('clad',x,-.13,-.1,x+.05,h,-.02)}
+  L='full';for(const q of[-.6,.9,2.4,3.44])box('clad',-1.02,f===1?2.52:2.45,q-.04,sx0,f===1?2.62:2.55,q+.04);
+  L='base';box('white',-1.02,-.15,Z0,sx0+.005,-.02,Z1);box('deck',-1.02,-.02,Z0,sx0+.005,.002,Z1);surf(rect(-1.02,Z0,sx0+.005,Z1),Y0);solid(-1.1,Z0,-1.0,Z1,Y0-.1,Y0+2.9);
+  railing(-1,Z0+.02,sx0,Z0+.02,0,Y0);railing(-1,Z1-.02,sx0,Z1-.02,0,Y0);
+  {const q=GZ1+.05,a=-.98,b=-.42;for(const y of[.12,.95])box('frame',a,y,q,b,y+.03,q+.025);for(let k=a;k<b;k+=.09)box('frame',k,.12,q+.005,k+.012,.97,q+.02)}
+  let n=0;for(let z=-1.18;z<3.3;z+=.44,n++){const h=[.24,.3,.2][n%3];cyl('terra',-.885,0,z,.112,h,.082,18);foliage('plant',-.86,h+.14,z,.1,9,.22)}}
  F=2;L='full';box('taupe',sx0,0,cz-.14,sx0+.14,2.87,cz);F=1;box('taupe',sx0,0,cz-.14,sx0+.14,2.87,cz);L='base'}
 
 /* ===== SITE ===== */

@@ -69,7 +69,7 @@ dialog h2{margin:0 0 10px;font-size:22px;line-height:1.15}dialog h3{margin:16px 
 <li><b>Unit 2 dining, both floors:</b> about 30 cm behind the chairs near the outside wall. Use a narrower table or a bench on that side.</li>
 <li><b>Beds:</b> one side of most beds has only 34 to 38 cm. Use a narrower bed, or push it against that wall.</li>
 <li><b>Bed to wardrobe:</b> about 73 cm in Unit 1 bedroom 2 and Unit 2 bedroom 1. Choose sliding wardrobe doors.</li></ul>
-<h3>Small because of the plan</h3><ul><li><b>Unit 2 small toilet, both floors:</b> 105 × 120 cm. One person can use it, but turning is tight.</li><li><b>Unit 3 front balcony:</b> 60 cm deep. Good for standing, too small for a chair.</li></ul>
+<h3>New ideas, not on the drawings</h3><ul><li><b>Plant walk behind the wood screen, both floors:</b> 60 cm wide, about 38 cm free beside the pots. For watering only, not a passage.</li><li><b>Open front terraces, roof and two fewer parking pillars:</b> your engineer must check the beams and the distance to the boundary.</li></ul><h3>Small because of the plan</h3><ul><li><b>Unit 2 small toilet, both floors:</b> 105 × 120 cm. One person can use it, but turning is tight.</li></ul>
 <p>The man is 1.68 m tall. The dark patch shows his body, 50 cm across the shoulders, and the ring is the 90 cm he needs to walk freely. Gaps are measured with chairs tucked in. These are common planning sizes, not a building rule check.</p>
 <button id="sclose">Close</button></dialog>
 <div id="busy" role="status" hidden><i></i><span></span></div>
@@ -77,7 +77,7 @@ dialog h2{margin:0 0 10px;font-size:22px;line-height:1.15}dialog h3{margin:16px 
 <script type="module">
 /* Light start: photos and the outside view work at once. The 3D model is fetched only when it is needed. */
 const $=i=>document.getElementById(i),calm=matchMedia('(prefers-reduced-motion:reduce)').matches,phone=innerWidth<800;
-const PHO=[['drone1','Drone view, left','From above'],['drone2','Drone view, right','From above'],['roof','Roof and terrace','From above'],['tower','Stair to the terrace','Door, tank and ladder'],['golden','Golden hour','Late afternoon'],['front','Front','Daylight'],['dusk','Evening','Lights on'],['corner','Corner','South-west side'],['parking','Parking','Three sedans'],['living','Living room','Ground floor, Unit 1'],['bedroom','Bedroom','First floor, Unit 3'],
+const PHO=[['drone1','Drone view, left','From above'],['drone2','Drone view, right','From above'],['roof','Roof and terrace','From above'],['tower','Stair to the terrace','Door, tank and ladder'],['terrace','Open terrace','First and second floor'],['screen','Wood screen','On the boundary wall, left side'],['walk','Way to the plants','Small gate from the passage'],['pots','Plant walk','Behind the wood screen'],['golden','Golden hour','Late afternoon'],['front','Front','Daylight'],['dusk','Evening','Lights on'],['corner','Corner','South-west side'],['parking','Parking','Three sedans'],['living','Living room','Ground floor, Unit 1'],['bedroom','Bedroom','First floor, Unit 3'],
  ['pano_yard','360° Front yard','Drag to look around',1],['pano_living','360° Living','Unit 1. Drag to look around',1],['pano_dining','360° Dining and kitchen','Unit 1. Drag to look around',1],['pano_bed','360° Bedroom','Unit 3. Drag to look around',1],['pano_u2','360° Top floor living','Second floor, Unit 2. Drag to look around',1]];
 let cur='',want='',phI=0,APP=null,appP=null,free3=false;
 const title=(a,b)=>{$('t1').textContent=a;$('t2').textContent=b};

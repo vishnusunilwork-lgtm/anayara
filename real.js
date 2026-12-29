@@ -10,12 +10,12 @@ export async function start(cv,onProgress){
  const lite=R.capabilities.maxTextureSize<4096||(navigator.deviceMemory&&navigator.deviceMemory<4);
  const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(38,1,.8,420),C0=new THREE.Vector3(5.2,4.35,6.4);
  /* ---- files, with one honest progress number */
- const want={'m':2.0,'ext_s':.8,'gnear':1.6,'gfar':.3,'leaf':.28,'sky':.1,'int_s':.3,'ring':.5,'twr':.3};let tot=0,got=0;for(const k in want)tot+=want[k];
+ const want={'m':2.0,'ext_s':.8,'gnear':1.6,'gfar':.3,'leaf':.28,'sky':.1,'int_s':.3,'ring':.5};let tot=0,got=0;for(const k in want)tot+=want[k];
  const tick=k=>{got+=want[k]||0;onProgress&&onProgress(Math.min(1,got/tot))};
  const bmp=async(n,o={})=>{const r=await fetch(B+n+'.webp');if(!r.ok)throw new Error(n);const b=await r.blob();const i=await createImageBitmap(b,{imageOrientation:'flipY',premultiplyAlpha:'none',colorSpaceConversion:'none'}).catch(()=>createImageBitmap(b));
   const t=new THREE.Texture(i);t.flipY=false;t.colorSpace=THREE.NoColorSpace;t.generateMipmaps=o.mip!==false;t.minFilter=o.mip===false?THREE.LinearFilter:THREE.LinearMipmapLinearFilter;t.anisotropy=o.an||Math.min(phone?4:8,R.capabilities.getMaxAnisotropy());if(o.wrap)t.wrapS=THREE.RepeatWrapping;t.needsUpdate=true;tick(n);return t};
  const bin=async()=>{let a;if('DecompressionStream' in window){try{const r=await fetch(B+'m.bin.gz');if(r.ok){const b=new Uint8Array(await r.arrayBuffer());a=b[0]===31&&b[1]===139?await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer():b.buffer}}catch(_){a=null}}if(!a)a=await(await fetch(B+'m.bin')).arrayBuffer();tick('m');return a};
- const[buf,tExt,tNear,tFar,tLeaf,tSky,tInt,tRing,tTwr]=await Promise.all([bin(),bmp('ext_s'),bmp('gnear'),bmp('gfar'),bmp('leaf',{an:2}),bmp('sky',{mip:false,wrap:true}),bmp('int_s'),bmp('ring',{wrap:true}),bmp('twr')]);
+ const[buf,tExt,tNear,tFar,tLeaf,tSky,tInt,tRing]=await Promise.all([bin(),bmp('ext_s'),bmp('gnear'),bmp('gfar'),bmp('leaf',{an:2}),bmp('sky',{mip:false,wrap:true}),bmp('int_s'),bmp('ring',{wrap:true})]);
  const n=new Uint32Array(buf,0,1)[0],H=JSON.parse(new TextDecoder().decode(new Uint8Array(buf,4,n))),o0=4+n;
  const TY={f:Float32Array,H:Uint16Array,I:Uint32Array,b:Int8Array,B:Uint8Array,h:Int16Array},A=q=>new TY[q[2]](buf,o0+q[0],q[1]);
  const geo=d=>{const g=new THREE.BufferGeometry();g.setAttribute('position',d.sc?new THREE.BufferAttribute(A(d.p),4,true):new THREE.BufferAttribute(A(d.p),3));if(d.u)g.setAttribute('uv',new THREE.BufferAttribute(A(d.u),2,true));if(d.n)g.setAttribute('normal',new THREE.BufferAttribute(A(d.n),4,true));if(d.c)g.setAttribute('col',new THREE.BufferAttribute(A(d.c),4,true));if(d.c2)g.setAttribute('col2',new THREE.BufferAttribute(A(d.c2),4,true));g.setIndex(new THREE.BufferAttribute(A(d.i),1));return g};
@@ -30,10 +30,9 @@ export async function start(cv,onProgress){
  const VS=x=>`${x.pre||''} varying vec2 u;varying vec4 c;varying vec3 w,nn;attribute vec4 col,col2;uniform float nt;uniform vec3 lo;uniform float sc;void main(){vec3 p=position*sc+lo;u=uv;c=vec4(${x.two?'mix(col.rgb,col2.rgb,nt)':'col.rgb'},col.a);nn=normal;w=p;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`;
  const mat=(d,fs,o={})=>new THREE.ShaderMaterial({uniforms:{lo:{value:new THREE.Vector3(...(d.lo||[0,0,0]))},sc:{value:d.sc||1},nt,...(o.u||{})},vertexShader:VS(o),fragmentShader:'varying vec2 u;varying vec4 c;varying vec3 w,nn;'+fs,side:THREE.DoubleSide,...(o.m||{})});
  const add=(k,m,ro=0)=>{const d=H.m[k],g=geo(d);const e=new THREE.Mesh(g,m(d));e.frustumCulled=false;e.matrixAutoUpdate=false;e.renderOrder=ro;scene.add(e);return e};
- const uE={t:{value:tExt},t2:{value:tExt}},uI={t:{value:tInt},t2:{value:tInt}},uT={t:{value:tTwr},t2:{value:tTwr}},uG={a:{value:tNear},b:{value:tFar},a2:{value:tNear},b2:{value:tFar}};const TWO='uniform sampler2D t,t2;uniform float nt;void main(){vec2 q=vec2(u.x,1.-u.y);vec3 o=nt<1.?texture2D(t,q).rgb:vec3(0.);if(nt>0.)o=mix(o,texture2D(t2,q).rgb,nt);gl_FragColor=vec4(o,1.);}';
+ const uE={t:{value:tExt},t2:{value:tExt}},uI={t:{value:tInt},t2:{value:tInt}},uG={a:{value:tNear},b:{value:tFar},a2:{value:tNear},b2:{value:tFar}};const TWO='uniform sampler2D t,t2;uniform float nt;void main(){vec2 q=vec2(u.x,1.-u.y);vec3 o=nt<1.?texture2D(t,q).rgb:vec3(0.);if(nt>0.)o=mix(o,texture2D(t2,q).rgb,nt);gl_FragColor=vec4(o,1.);}';
  add('EXT',d=>mat(d,TWO,{u:uE}));
  add('INT',d=>mat(d,TWO,{u:uI}));
- add('TWR',d=>mat(d,TWO,{u:uT}));
  const GR=`uniform sampler2D a,b,a2,b2;uniform float nt;vec3 g1(sampler2D a,sampler2D b,vec2 p){vec2 q=(p-vec2(5.,8.))/40.+.5,r=(p-vec2(5.,8.))/150.+.5;vec2 e=abs(q-.5);float k=smoothstep(.498,.44,max(e.x,e.y));vec3 f=texture2D(b,vec2(r.x,1.-r.y)).rgb;return k>0.?mix(f,texture2D(a,vec2(q.x,1.-q.y)).rgb,k):f;}vec3 gr(vec2 p){return nt<=0.?g1(a,b,p):nt>=1.?g1(a2,b2,p):mix(g1(a,b,p),g1(a2,b2,p),nt);}`;
  add('SITE',d=>mat(d,GR+'void main(){gl_FragColor=vec4(gr(w.xz),1.);}',{u:uG}));
  {const g=new THREE.PlaneGeometry(150,150).rotateX(-Math.PI/2);g.translate(5,-.36,8);const m=mat({},GR+`void main(){float d=length(w.xz-vec2(5.2,6.4));gl_FragColor=vec4(mix(gr(w.xz),mix(vec3(.245,.29,.165),vec3(.030,.042,.040),nt),smoothstep(38.,64.,d)),1.);}`,{u:uG});const e=new THREE.Mesh(g,m);e.frustumCulled=false;scene.add(e)}
@@ -76,13 +75,13 @@ export async function start(cv,onProgress){
   view(n,ms){if(n==='tower'){go(.95,.42,10.5/D,new THREE.Vector3(1.7,10.6,2.5),ms||1300);return}const V={front:[0,.10],left:[-.62,.18],right:[.62,.18],side:[Math.PI/2,.16],rear:[Math.PI,.16],stairs:[-Math.PI/2,.16],top:[0,1.5705,1.02],drone:[-.55,.72,1.05]}[n]||[-.62,.18];go(V[0],V[1],V[2]||1,C0,ms)},
   set(az,el,k=1){fly=null;ct.enabled=true;ct.target.copy(C0);cam.position.copy(place(az,el,D*k));cam.lookAt(C0);ct.update();dirty=2},
   show(){if(on)return;on=true;size();tl=performance.now();requestAnimationFrame(loop)},hide(){on=false},
-  free(){api.hide();for(const u of[uE,uI,uG,uT])for(const k in u)u[k].value.dispose();sky.sb.value.dispose()}};
+  free(){api.hide();for(const u of[uE,uI,uG])for(const k in u)u[k].value.dispose();sky.sb.value.dispose()}};
  size();api.set(-.62,.18);R.compile(scene,cam);draw();
  /* the sharpest pictures follow once the view is up; day and night share the small ones */
  const small={d:[tExt,tInt],n:null};let big=[],isN=false,gen=0;
  const sharpen=async()=>{if(lite)return;const g=++gen,s=isN?'_n':'',key=isN?'t2':'t';try{for(const[n,u]of[['ext',uE],['int',uI]]){const t=await bmp(n+s);if(g!==gen){t.dispose();return}R.initTexture(t);u[key].value=t;big.push(t);dirty=2}}catch(e){console.warn(e)}};
  const dropBig=()=>{uE.t.value=small.d[0];uI.t.value=small.d[1];if(small.n){uE.t2.value=small.n[0];uI.t2.value=small.n[1]}for(const t of big)t.dispose();big=[]};
- api.night=async(on_,quick)=>{if(on_&&!small.n){const[a,b,c,d,e]=await Promise.all([bmp('ext_n_s'),bmp('int_n_s'),bmp('gnear_n'),bmp('gfar_n'),bmp('twr_n')]);uT.t2.value=e;R.initTexture(e);small.n=[a,b];uE.t2.value=a;uI.t2.value=b;uG.a2.value=c;uG.b2.value=d;for(const t of[a,b,c,d])R.initTexture(t)}
+ api.night=async(on_,quick)=>{if(on_&&!small.n){const[a,b,c,d]=await Promise.all([bmp('ext_n_s'),bmp('int_n_s'),bmp('gnear_n'),bmp('gfar_n')]);small.n=[a,b];uE.t2.value=a;uI.t2.value=b;uG.a2.value=c;uG.b2.value=d;for(const t of[a,b,c,d])R.initTexture(t)}
   if(on_===isN)return;isN=on_;gen++;const f=nt.value,to=on_?1:0,t0=performance.now(),ms=quick||calm?1:700;await new Promise(ok=>{const st=()=>{if(isN!==on_)return ok();const k=Math.min(1,(performance.now()-t0)/ms);nt.value=f+(to-f)*k;dirty=2;k<1&&on?requestAnimationFrame(st):(nt.value=to,ok())};st()});if(isN===on_){dropBig();dirty=2;await sharpen()}};
  api.sharp=(async()=>{await sharpen();if(!lite&&R.capabilities.maxTextureSize>=8192)try{const t=await bmp('skyb',{mip:false,wrap:true});R.initTexture(t);sky.sb.value=t;sky.hb.value=1;dirty=2}catch(e){console.warn(e)}})();
  addEventListener('resize',()=>{if(on)size()});
